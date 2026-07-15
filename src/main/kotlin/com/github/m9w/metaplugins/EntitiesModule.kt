@@ -17,10 +17,12 @@ import com.github.m9w.protocol.Factory
 @Suppress("unused")
 class EntitiesModule(private val entities: MutableMap<Long, EntityImpl> = HashMap()) : Map<Long, EntityImpl> by entities {
     val gameEngine: GameEngine by context
-    val mapModule: MapModule by context
-    val moveModule: MoveModule by context
+    private val mapModule: MapModule by context
+    private val moveModule: MoveModule by context
     private val pathTracer: PathTracerModule by context
+
     lateinit var hero: HeroShip; private set
+    val heroOrNull: HeroShip? get() = if (::hero.isInitialized) hero else null
 
     inline fun <reified R : EntityImpl> get() = values.filterIsInstance<R>()
 
@@ -34,7 +36,7 @@ class EntitiesModule(private val entities: MutableMap<Long, EntityImpl> = HashMa
     private fun onMineCreate(mine: AddMineCommand) { BoxImpl(this, mine).let { entities[it.id] = it } }
 
     @OnPackage
-    private fun onShipCreate(ship: ShipCreateCommand) { this[ship.userId] = ShipImpl(this, ship)
+    private fun onShipCreate(ship: ShipCreateCommand) { this[ship.userId] = ShipImpl(this, ship, mapModule)
     }
 
     @OnPackage
@@ -61,17 +63,13 @@ class EntitiesModule(private val entities: MutableMap<Long, EntityImpl> = HashMa
     private fun onLaserAttackAbort(laser: AttackAbortLaserCommand) = this.getLong<ShipImpl>(laser.uid)?.update(laser)
 
     @OnPackage
-    private fun onJumpgateCreate(jumpgate: JumpgateCreateCommand) { this[jumpgate.gateId] = JumpgateImpl(this, jumpgate)
-    }
+    private fun onJumpgateCreate(jumpgate: JumpgateCreateCommand) { this[jumpgate.gateId] = JumpgateImpl(this, jumpgate) }
 
     @OnPackage
     private fun onJumpgateInitiation(jumpgate: JumpInitiatedCommand) { this[jumpgate.gateId]?.update(jumpgate) }
 
     @OnPackage
-    private fun onHeroInit(init: ShipInitializationCommand) { entities.clear(); pathTracer.onChange(); this[init.userId] = HeroShip(
-        this,
-        init
-    ).also { hero = it } }
+    private fun onHeroInit(init: ShipInitializationCommand) { entities.clear(); pathTracer.onChange(); this[init.userId] = HeroShip(this, init, moveModule, mapModule).also { hero = it } }
 
     @OnPackage
     private fun onHeroInit(speedUpdate: AttributeShipSpeedUpdateCommand) { hero.update(speedUpdate) }
@@ -144,10 +142,7 @@ class EntitiesModule(private val entities: MutableMap<Long, EntityImpl> = HashMa
     @OnPackage
     private fun onHeatUpdate(heat: PetHeatUpdateCommand) { hero.pet?.update(heat) }
     @OnPackage
-    private fun onPetActivation(activation: PetHeroActivationCommand) { this[activation.petId] = HeroPet(
-        this,
-        activation
-    ).also { hero.pet = it } }
+    private fun onPetActivation(activation: PetHeroActivationCommand) { this[activation.petId] = HeroPet(this, activation, mapModule).also { hero.pet = it } }
     @OnPackage
     private fun onPetDeactivation(deactivation: PetDeactivationCommand) { if (this::hero.isInitialized && hero.pet?.id?.toInt() == deactivation.petId) hero.pet = null; remove(deactivation.petId) }
     @OnPackage
@@ -186,9 +181,10 @@ class EntitiesModule(private val entities: MutableMap<Long, EntityImpl> = HashMa
     @OnPackage
     private fun onCaptchaResolvedEvent(event: CaptchaResolvedCommand) = entities.remove("Captcha zone".id)
 
-    private val String.id get() = hashCode().toLong() - Int.MAX_VALUE.toLong()
     operator fun get(id: Int) = entities[id.toLong()]
-    fun <T : EntityImpl> getLong(id: Int): T? = entities[id.toLong()].let { it as? T }
+
+    private val String.id get() = hashCode().toLong() - Int.MAX_VALUE.toLong()
+    private fun <T : EntityImpl> getLong(id: Int): T? = this[id].let { it as? T }
     private operator fun set(id: Int, entityImpl: EntityImpl) { entities[id.toLong()] = entityImpl }
     private fun remove(hash: String) { entities.remove(hash.toLong(36)+Int.MAX_VALUE) }
     private fun remove(id: Int) { entities.remove(id.toLong()) }

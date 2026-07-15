@@ -20,7 +20,9 @@ class GameEngine {
     val userIdAndSid get() = authentication.run { "$userID|$sessionID" }
     var network: NetworkLayer = NetworkLayer(); private set
     var initState: State by accountConfig(State.IDLE)
-    var state: State by accountConfig(State.NO_AUTH, false)
+    var state: State by accountConfig(State.NO_AUTH, false) {
+        onUpdate = { scheduler.sendEvent(SystemEvents.ENGINE_STATE_CHANGED, it.name, true) }
+    }
 
     enum class State(val color: Color) {
         NO_AUTH(Color.darkGray),
@@ -57,7 +59,7 @@ class GameEngine {
         state = State.STOPPED
     }
 
-    suspend fun reconnect(reconnectInMs: Long = 0, keepProxy: Boolean = false) {
+    suspend fun reconnect(reconnectInMs: Long = 0, keepProxy: Boolean = true) {
         network.close()
         if (reconnectInMs > 0) {
             if (!keepProxy) proxy?.releaseProxy()

@@ -2,7 +2,7 @@ package com.github.m9w.game.entities
 
 
 @Suppress("unused", "EnumEntryName", "SpellCheckingInspection", "RemoveRedundantBackticks")
-enum class GameMapEnum(mapId: Int, exitType: Int? = null) {
+enum class GameMapEnum(private val mapId: Int, exitType: Int? = null) {
     `1-1`(1),  `1-2`(2),  `1-3`(3),  `1-4`(4),
     `2-1`(5),  `2-2`(6),  `2-3`(7),  `2-4`(8),
     `3-1`(9),  `3-2`(10), `3-3`(11), `3-4`(12),
@@ -126,22 +126,22 @@ enum class GameMapEnum(mapId: Int, exitType: Int? = null) {
     `WarGame 5`(424),
     `WarGame 6`(425),
 
-    `ATLAS A [1]`(430, 55),   `ATLAS A [2]`(430, 55),   `ATLAS A [3]`(430, 55),   `ATLAS A [4]`(430, 55),
-    `ATLAS B [1]`(431, 55),   `ATLAS B [2]`(431, 55),   `ATLAS B [3]`(431, 55),   `ATLAS B [4]`(431, 55),
-    `ATLAS C [1]`(432, 55),   `ATLAS C [2]`(432, 55),   `ATLAS C [3]`(432, 55),   `ATLAS C [4]`(432, 55),
-    `Cygni [1]`(433, 55),     `Cygni [2]`(433, 55),     `Cygni [3]`(433, 55),     `Cygni [4]`(433, 55),
-    `Helvetios [1]`(434, 55), `Helvetios [2]`(434, 55), `Helvetios [3]`(434, 55), `Helvetios [4]`(434, 55),
-    `Eridani [1]`(435, 55),   `Eridani [2]`(435, 55),   `Eridani [3]`(435, 55),   `Eridani [4]`(435, 55),
-    `Sirius [1]`(436, 55),    `Sirius [2]`(436, 55),    `Sirius [3]`(436, 55),    `Sirius [4]`(436, 55),
-    `Sadatoni [1]`(437, 55),  `Sadatoni [2]`(437, 55),  `Sadatoni [3]`(437, 55),  `Sadatoni [4]`(437, 55),
-    `Persei [1]`(438, 55),    `Persei [2]`(438, 55),    `Persei [3]`(438, 55),    `Persei [4]`(438, 55),
-    `Volantis [1]`(439, 55),  `Volantis [2]`(439, 55),  `Volantis [3]`(439, 55),  `Volantis [4]`(439, 55),
-    `Alcyone [1]`(440, 55),   `Alcyone [2]`(440, 55),   `Alcyone [3]`(440, 55),   `Alcyone [4]`(440, 55),
-    `Auriga [1]`(441, 55),    `Auriga [2]`(441, 55),    `Auriga [3]`(441, 55),    `Auriga [4]`(441, 55),
-    `Bootes [1]`(442, 55),    `Bootes [2]`(442, 55),    `Bootes [3]`(442, 55),    `Bootes [4]`(442, 55),
-    `Aquila [1]`(443, 55),    `Aquila [2]`(443, 55),    `Aquila [3]`(443, 55),    `Aquila [4]`(443, 55),
-    `Orion [1]`(444, 55),     `Orion [2]`(444, 55),     `Orion [3]`(444, 55),     `Orion [4]`(444, 55),
-    `Maia [1]`(445, 55),      `Maia [2]`(445, 55),      `Maia [3]`(445, 55),      `Maia [4]`(445, 55),
+//    `ATLAS A [1]`(430, 55),   `ATLAS A [2]`(430, 55),   `ATLAS A [3]`(430, 55),   `ATLAS A [4]`(430, 55),
+//    `ATLAS B [1]`(431, 55),   `ATLAS B [2]`(431, 55),   `ATLAS B [3]`(431, 55),   `ATLAS B [4]`(431, 55),
+//    `ATLAS C [1]`(432, 55),   `ATLAS C [2]`(432, 55),   `ATLAS C [3]`(432, 55),   `ATLAS C [4]`(432, 55),
+//    `Cygni [1]`(433, 55),     `Cygni [2]`(433, 55),     `Cygni [3]`(433, 55),     `Cygni [4]`(433, 55),
+//    `Helvetios [1]`(434, 55), `Helvetios [2]`(434, 55), `Helvetios [3]`(434, 55), `Helvetios [4]`(434, 55),
+//    `Eridani [1]`(435, 55),   `Eridani [2]`(435, 55),   `Eridani [3]`(435, 55),   `Eridani [4]`(435, 55),
+//    `Sirius [1]`(436, 55),    `Sirius [2]`(436, 55),    `Sirius [3]`(436, 55),    `Sirius [4]`(436, 55),
+//    `Sadatoni [1]`(437, 55),  `Sadatoni [2]`(437, 55),  `Sadatoni [3]`(437, 55),  `Sadatoni [4]`(437, 55),
+//    `Persei [1]`(438, 55),    `Persei [2]`(438, 55),    `Persei [3]`(438, 55),    `Persei [4]`(438, 55),
+//    `Volantis [1]`(439, 55),  `Volantis [2]`(439, 55),  `Volantis [3]`(439, 55),  `Volantis [4]`(439, 55),
+//    `Alcyone [1]`(440, 55),   `Alcyone [2]`(440, 55),   `Alcyone [3]`(440, 55),   `Alcyone [4]`(440, 55),
+//    `Auriga [1]`(441, 55),    `Auriga [2]`(441, 55),    `Auriga [3]`(441, 55),    `Auriga [4]`(441, 55),
+//    `Bootes [1]`(442, 55),    `Bootes [2]`(442, 55),    `Bootes [3]`(442, 55),    `Bootes [4]`(442, 55),
+//    `Aquila [1]`(443, 55),    `Aquila [2]`(443, 55),    `Aquila [3]`(443, 55),    `Aquila [4]`(443, 55),
+//    `Orion [1]`(444, 55),     `Orion [2]`(444, 55),     `Orion [3]`(444, 55),     `Orion [4]`(444, 55),
+//    `Maia [1]`(445, 55),      `Maia [2]`(445, 55),      `Maia [3]`(445, 55),      `Maia [4]`(445, 55),
 
     `Escort VRU 1`(430), `Escort VRU 2`(431), `Escort VRU 3`(432),
     `Escort MMO 1`(433), `Escort MMO 2`(434), `Escort MMO 3`(435),
@@ -198,4 +198,14 @@ enum class GameMapEnum(mapId: Int, exitType: Int? = null) {
     `Escort EIC 8`(1457, 1),
     `Escort EIC 9`(1458, 1),
     `Escort EIC 10`(1459, 1),
+
+    ;
+
+    companion object {
+        fun findById(mapId: Int) : GameMapEnum? {
+            for (value in entries)
+                if (value.mapId == mapId) return value
+            return null
+        }
+    }
 }

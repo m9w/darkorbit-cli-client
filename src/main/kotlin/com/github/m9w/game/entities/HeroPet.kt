@@ -2,12 +2,13 @@ package com.github.m9w.game.entities
 
 import com.darkorbit.*
 import com.github.m9w.metaplugins.EntitiesModule
+import com.github.m9w.metaplugins.MapModule
 import com.github.m9w.protocol.Factory
 import com.github.m9w.util.setPetActive
 import com.github.m9w.util.setPetGear
 import java.util.EnumMap
 
-class HeroPet(root: EntitiesModule, activation: PetHeroActivationCommand) : PetImpl(root, Factory.build<PetActivationCommand> {
+class HeroPet(root: EntitiesModule, activation: PetHeroActivationCommand, mapModule: MapModule) : PetImpl(root, Factory.build<PetActivationCommand> {
     clanRelationship.type = Type.ALLIED
     petClanID = activation.clanId
     clanTag = activation.clanTag
@@ -20,7 +21,7 @@ class HeroPet(root: EntitiesModule, activation: PetHeroActivationCommand) : PetI
     isVisible = true
     x = activation.x
     y = activation.y
-}) {
+}, mapModule) {
     var heatState: HeatState = HeatState.GAINING_HEAT; private set
     var heat: Int = 0; private set
     var heatMax: Int = 0; private set

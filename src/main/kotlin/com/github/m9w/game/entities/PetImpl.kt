@@ -2,9 +2,10 @@ package com.github.m9w.game.entities
 
 import com.darkorbit.*
 import com.github.m9w.metaplugins.EntitiesModule
+import com.github.m9w.metaplugins.MapModule
 import com.github.m9w.protocol.Factory
 
-open class PetImpl(root: EntitiesModule, activation: PetActivationCommand): ShipImpl(root, Factory.build(ShipCreateCommand::class).apply {
+open class PetImpl(root: EntitiesModule, activation: PetActivationCommand, mapModule: MapModule): ShipImpl(root, Factory.build(ShipCreateCommand::class).apply {
     clanDiplomacy = activation.clanRelationship
     clanId = activation.petClanID
     clanTag = activation.clanTag
@@ -18,7 +19,7 @@ open class PetImpl(root: EntitiesModule, activation: PetActivationCommand): Ship
     cloaked = !activation.isVisible
     x = activation.x
     y = activation.y
-}) {
+}, mapModule) {
     var level: Int = activation.petLevel.toInt(); protected set
     var speed: Int = activation.petSpeed; protected set
     var fuel: Int = 0; protected set

@@ -4,9 +4,11 @@ import com.darkorbit.*
 import com.github.m9w.util.changeConfig
 import com.github.m9w.metaplugins.EntitiesModule
 import com.github.m9w.game.Point
+import com.github.m9w.metaplugins.MapModule
+import com.github.m9w.metaplugins.MoveModule
 import com.github.m9w.util.setPetActive
 
-class HeroShip(root: EntitiesModule, ship: ShipInitializationCommand) : ShipImpl(root, ship) {
+class HeroShip(root: EntitiesModule, ship: ShipInitializationCommand, private val moveModule: MoveModule, mapModule: MapModule) : ShipImpl(root, ship, mapModule) {
     private val cargoOres = listOf(OreType.PROMETIUM, OreType.ENDURIUM, OreType.TERBIUM, OreType.PROMETID, OreType.DURANIUM, OreType.PROMERIUM, OreType.SEPROM, OreType.PALLADIUM, OreType.OSMIUM)
     var cargoSpaceMax: Int = ship.cargoSpaceMax; private set
     var cargo: Int = cargoSpaceMax - ship.cargoSpace; private set
@@ -48,23 +50,23 @@ class HeroShip(root: EntitiesModule, ship: ShipInitializationCommand) : ShipImpl
         }
     }
 
-    fun moveTo(destination: Point = Int.MIN_VALUE to Int.MIN_VALUE, block: (Point) -> Unit = {}) = root.moveModule.moveTo(destination, block) { moveTo(it, speed) }
+    fun moveTo(destination: Point = Int.MIN_VALUE to Int.MIN_VALUE, block: (Point) -> Unit = {}) = moveModule.moveTo(destination, block) { moveTo(it, speed) }
 
     fun moveRandom(block: (Point) -> Unit = {}) = moveTo(Int.MAX_VALUE to Int.MAX_VALUE, block)
 
-    override fun stopHandler(point: Point) = root.moveModule.stopEvent(point)
+    override fun stopHandler(point: Point) = moveModule.stopEvent(point)
 
-    override fun destinationTimeUpdateHandler(time: Int) = root.moveModule.destinationTimeUpdateEvent(time)
+    override fun destinationTimeUpdateHandler(time: Int) = moveModule.destinationTimeUpdateEvent(time)
 
     fun enablePet() = root.gameEngine.setPetActive(true)
 
     override fun toString() = super.toString() + "Credits $credits URI $uridium\n" +
             "Cargo $cargo/$cargoSpaceMax\n" +
             "Config $shipConfig\n" +
-            ("In peace area\n".takeIf { root.mapModule.inPeaceArea } ?: "") +
-            ("In radiation zone\n".takeIf { root.mapModule.inRadiationZone } ?: "") +
-            ("In station\n".takeIf { root.mapModule.inStation }  ?: "") +
-            ("Near jump gate\n".takeIf { root.mapModule.nearJumpGate } ?: "") +
+            ("In peace area\n".takeIf { mapModule.inPeaceArea } ?: "") +
+            ("In radiation zone\n".takeIf { mapModule.inRadiationZone } ?: "") +
+            ("In station\n".takeIf { mapModule.inStation }  ?: "") +
+            ("Near jump gate\n".takeIf { mapModule.nearJumpGate } ?: "") +
 
             if (pet != null) " \nPET:\n$pet\n" else ""
 }

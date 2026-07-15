@@ -4,10 +4,11 @@ import com.darkorbit.*
 import com.github.m9w.util.abortAttackRequest
 import com.github.m9w.util.attackRequest
 import com.github.m9w.metaplugins.EntitiesModule
+import com.github.m9w.metaplugins.MapModule
 import com.github.m9w.protocol.Factory
 import com.github.m9w.util.selectRequest
 
-open class ShipImpl(root: EntitiesModule, ship: ShipCreateCommand) : EntityImpl(root, ship.userId.toLong(), ship.userName, ship.x, ship.y, !ship.cloaked) {
+open class ShipImpl(root: EntitiesModule, ship: ShipCreateCommand, protected val mapModule: MapModule) : EntityImpl(root, ship.userId.toLong(), ship.userName, ship.x, ship.y, !ship.cloaked) {
     val isNpc: Boolean = ship.npc
     override val diplomacy: Type = ship.clanDiplomacy.type
     override val faction = Faction.entries[ship.factionId]
@@ -21,18 +22,18 @@ open class ShipImpl(root: EntitiesModule, ship: ShipCreateCommand) : EntityImpl(
     var laserAttackTarget: EntityImpl? = null; private set
     var formation: Int? = null; private set
 
-    constructor(root: EntitiesModule, ship: ShipInitializationCommand)
+    constructor(root: EntitiesModule, ship: ShipInitializationCommand, mapModule: MapModule)
             : this(root, Factory.build(ShipCreateCommand::class, Factory.getData(ship)).apply {
         clanDiplomacy.type = Type.NONE
-    })
+    }, mapModule)
 
-    override fun canInvoke() = root.mapModule.frameRect.let { (start, end) ->
+    override fun canInvoke() = mapModule.frameRect.let { (start, end) ->
         position.let { (x, y) -> x in start.x..end.x && y in start.y..end.y }
     }
 
     override fun invoke(attack: Boolean): Boolean {
         return if (canInvoke()) {
-            if (root.hero.target != this) root.gameEngine.selectRequest(root.hero, this, root.mapModule.getDisplayPoint(this))
+            if (root.hero.target != this) root.gameEngine.selectRequest(root.hero, this, mapModule.getDisplayPoint(this))
             if (root.hero.laserAttackTarget != this && attack) {
                 root.gameEngine.attackRequest(this)
                 true

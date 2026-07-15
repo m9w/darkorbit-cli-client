@@ -24,22 +24,22 @@ class PingModule {
     }
 
     @Repeat(60_000)
-    private fun watchdog() {
+    private suspend fun watchdog() {
         ping = if (pingList.isEmpty()) -1.0 else pingList.average().apply { pingList.clear() }
-        if (gameEngine.state == GameEngine.State.STOPPED) return
+        if (gameEngine.state == GameEngine.State.STOPPED || gameEngine.state == GameEngine.State.DISCONNECTED_TEMPORARY) return
         if (ping != -1.0) return
-        println("[$timePrefix] Watchdog restart - connection stuck")
-        gameEngine.connect()
+        println("[$timePrefix] Watchdog trigger reconnect - connection stuck")
+        gameEngine.reconnect(keepProxy = false)
     }
 
     override fun toString(): String = String.format("%.3f", ping)
 }
 /** @m9w/darkorbit-cli-client
- * YobML1nPGMdZTsyw5DaBCdgjJVTpSEIH3wCe1O/ulDT8qiV2iy++T9qOskl9pmFnwlf6t0acy0sDFZKXaUSqM0OxX5Jm4LEIsPDF
- * 5FYsn42o3ntKHupxAuMLasPdSJBpJO9OMHdkVh91neWGRDxt3RTgTE1w8WiZoEv7Mwv82KJWlaJQwZ2HTNSvN4lW+R11OHtfmGqL
- * DuxBvN8ZNVN7b+e5sUmaT28YGv+IZyDsSrRaY3Ji6j4J2LJPgI9KDijCCr/FgkbD7xeEFcERt+7th3DutkImq87mBLMQI+/ghPvU
- * REHPnLII6n1Fjg/B3RlVBCjhr2dqARgUGQE9cv4r2vgYg81D9+CJbRUaBSg9mRaWx6hNoxOtm4JaNDP0533stcpkJdqqyVFUBBIu
- * 1Fa48BrfK+2Mc2GwGNGkiU4Rcwp07GO/MgaH6S5wZvjYVaUkhO/NKOvUt+UhZsiWGmDkes6nJoabxNJ8rQy2PlsVmBOZxBY7/DAW
- * UAyM5AuH8j3Y9e0JwpydAwZ9z8wCQum3ukh+zW/4NrWpzVJHnnpnJ3bAaCqrdnP6VPuxSlXQirrhL3ySwASLwBqf5iz/RsX7EEcA
- * TPxYY/2cO/gIOtjTAL9ib0jvh4Cnc2IIA8IOiCOV/hi6zTY2nEWeq1mljhc4F50IrKwA2Ne8/87ELtL/OzU=
+ * ntFmcRRzUmNMEhGCVpJaaUja47rOXHdQxH8F41VyXScmKF0/IRoWdgzsohR3GIfBR6Mc2cW8EIjXami+hBxcfjYEHHSWV14jks1e
+ * zazl2VUzXp4M3yjlsLk+KvSGLBodaaUVQHRxu+2YcM8OPpi0FhLWbIXcqbdyK0wQLOsIej4c3dE4/ZAV21Vzsc+vyb9gH9f08G+t
+ * bKGu1mqZcADQV7rh1GFcn0dgRHZX22fzUxa8xWhXk3/a4aKwKqu+yqmq3H5SQNdf+Yk2upkpck4NL8sYhJH2HMO829nCqB1WHb/X
+ * Y6kSwcFEb+vvkvRLlWjdN17QR//qmALWPj+qnbvNQhlRYGvOcr+Y2Jnf35wf3ZSXuw3/YextOVyGuLFS65QjU13iDXDn0SrjB813
+ * 1eUXCARlBLYxNbqgL8Og8tWttx4YWZj9iXNQAFSfs+POilAGid94/gbu4GDB/LJ1C992onwqqzmglQ7lcwrFI5XCOPQGZ2UwTt7L
+ * CS02H5XyWO36WhK68iiHOKk86FXXyULbsM3Dz9WioNaAILuYh8qlbL9fxyMPK8XZ3Tm47eo9TgSjbpMVZl5ppjcKH4x1Ey4kLbED
+ * 5dBeEfjqPV9S/Ojl5SDeVae1wqq0UnODQV7kNfeoA0Zd8JU8/ATF1gXw3EtO7OeTWDVmvZYspii2i1gD55k=
  * */

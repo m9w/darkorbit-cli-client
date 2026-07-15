@@ -26,7 +26,7 @@ repositories {
 }
 
 dependencies {
-    api("com.github.m9w", "darkorbit-protocol", "1.1.92")
+    api("com.github.m9w", "darkorbit-protocol", "1.1.105")
 
     testImplementation(kotlin("test"))
     implementation("com.google.code.gson", "gson","2.12.1")

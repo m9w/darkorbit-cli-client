@@ -1,8 +1,16 @@
 package com.github.m9w.game.entities
 
+import com.github.m9w.game.Point
+import com.github.m9w.game.PositionImpl.Companion.x
+import com.github.m9w.game.PositionImpl.Companion.y
+import com.github.m9w.util.Http
+import com.github.m9w.util.Http.Companion.content
 
-@Suppress("unused", "EnumEntryName", "SpellCheckingInspection", "RemoveRedundantBackticks")
-enum class GameMapEnum(private val mapId: Int, exitType: Int? = null) {
+
+@Suppress("unused", "EnumEntryName", "RemoveRedundantBackticks")
+enum class GameMap(val id: Int, exitType: Int? = null) {
+    UNKNOWN(0),
+
     `1-1`(1),  `1-2`(2),  `1-3`(3),  `1-4`(4),
     `2-1`(5),  `2-2`(6),  `2-3`(7),  `2-4`(8),
     `3-1`(9),  `3-2`(10), `3-3`(11), `3-4`(12),
@@ -126,22 +134,22 @@ enum class GameMapEnum(private val mapId: Int, exitType: Int? = null) {
     `WarGame 5`(424),
     `WarGame 6`(425),
 
-//    `ATLAS A [1]`(430, 55),   `ATLAS A [2]`(430, 55),   `ATLAS A [3]`(430, 55),   `ATLAS A [4]`(430, 55),
-//    `ATLAS B [1]`(431, 55),   `ATLAS B [2]`(431, 55),   `ATLAS B [3]`(431, 55),   `ATLAS B [4]`(431, 55),
-//    `ATLAS C [1]`(432, 55),   `ATLAS C [2]`(432, 55),   `ATLAS C [3]`(432, 55),   `ATLAS C [4]`(432, 55),
-//    `Cygni [1]`(433, 55),     `Cygni [2]`(433, 55),     `Cygni [3]`(433, 55),     `Cygni [4]`(433, 55),
-//    `Helvetios [1]`(434, 55), `Helvetios [2]`(434, 55), `Helvetios [3]`(434, 55), `Helvetios [4]`(434, 55),
-//    `Eridani [1]`(435, 55),   `Eridani [2]`(435, 55),   `Eridani [3]`(435, 55),   `Eridani [4]`(435, 55),
-//    `Sirius [1]`(436, 55),    `Sirius [2]`(436, 55),    `Sirius [3]`(436, 55),    `Sirius [4]`(436, 55),
-//    `Sadatoni [1]`(437, 55),  `Sadatoni [2]`(437, 55),  `Sadatoni [3]`(437, 55),  `Sadatoni [4]`(437, 55),
-//    `Persei [1]`(438, 55),    `Persei [2]`(438, 55),    `Persei [3]`(438, 55),    `Persei [4]`(438, 55),
-//    `Volantis [1]`(439, 55),  `Volantis [2]`(439, 55),  `Volantis [3]`(439, 55),  `Volantis [4]`(439, 55),
-//    `Alcyone [1]`(440, 55),   `Alcyone [2]`(440, 55),   `Alcyone [3]`(440, 55),   `Alcyone [4]`(440, 55),
-//    `Auriga [1]`(441, 55),    `Auriga [2]`(441, 55),    `Auriga [3]`(441, 55),    `Auriga [4]`(441, 55),
-//    `Bootes [1]`(442, 55),    `Bootes [2]`(442, 55),    `Bootes [3]`(442, 55),    `Bootes [4]`(442, 55),
-//    `Aquila [1]`(443, 55),    `Aquila [2]`(443, 55),    `Aquila [3]`(443, 55),    `Aquila [4]`(443, 55),
-//    `Orion [1]`(444, 55),     `Orion [2]`(444, 55),     `Orion [3]`(444, 55),     `Orion [4]`(444, 55),
-//    `Maia [1]`(445, 55),      `Maia [2]`(445, 55),      `Maia [3]`(445, 55),      `Maia [4]`(445, 55),
+    `ATLAS A {1}`(430, 55),   `ATLAS A {2}`(430, 55),   `ATLAS A {3}`(430, 55),   `ATLAS A {4}`(430, 55),
+    `ATLAS B {1}`(431, 55),   `ATLAS B {2}`(431, 55),   `ATLAS B {3}`(431, 55),   `ATLAS B {4}`(431, 55),
+    `ATLAS C {1}`(432, 55),   `ATLAS C {2}`(432, 55),   `ATLAS C {3}`(432, 55),   `ATLAS C {4}`(432, 55),
+    `Cygni {1}`(433, 55),     `Cygni {2}`(433, 55),     `Cygni {3}`(433, 55),     `Cygni {4}`(433, 55),
+    `Helvetios {1}`(434, 55), `Helvetios {2}`(434, 55), `Helvetios {3}`(434, 55), `Helvetios {4}`(434, 55),
+    `Eridani {1}`(435, 55),   `Eridani {2}`(435, 55),   `Eridani {3}`(435, 55),   `Eridani {4}`(435, 55),
+    `Sirius {1}`(436, 55),    `Sirius {2}`(436, 55),    `Sirius {3}`(436, 55),    `Sirius {4}`(436, 55),
+    `Sadatoni {1}`(437, 55),  `Sadatoni {2}`(437, 55),  `Sadatoni {3}`(437, 55),  `Sadatoni {4}`(437, 55),
+    `Persei {1}`(438, 55),    `Persei {2}`(438, 55),    `Persei {3}`(438, 55),    `Persei {4}`(438, 55),
+    `Volantis {1}`(439, 55),  `Volantis {2}`(439, 55),  `Volantis {3}`(439, 55),  `Volantis {4}`(439, 55),
+    `Alcyone {1}`(440, 55),   `Alcyone {2}`(440, 55),   `Alcyone {3}`(440, 55),   `Alcyone {4}`(440, 55),
+    `Auriga {1}`(441, 55),    `Auriga {2}`(441, 55),    `Auriga {3}`(441, 55),    `Auriga {4}`(441, 55),
+    `Bootes {1}`(442, 55),    `Bootes {2}`(442, 55),    `Bootes {3}`(442, 55),    `Bootes {4}`(442, 55),
+    `Aquila {1}`(443, 55),    `Aquila {2}`(443, 55),    `Aquila {3}`(443, 55),    `Aquila {4}`(443, 55),
+    `Orion {1}`(444, 55),     `Orion {2}`(444, 55),     `Orion {3}`(444, 55),     `Orion {4}`(444, 55),
+    `Maia {1}`(445, 55),      `Maia {2}`(445, 55),      `Maia {3}`(445, 55),      `Maia {4}`(445, 55),
 
     `Escort VRU 1`(430), `Escort VRU 2`(431), `Escort VRU 3`(432),
     `Escort MMO 1`(433), `Escort MMO 2`(434), `Escort MMO 3`(435),
@@ -201,11 +209,43 @@ enum class GameMapEnum(private val mapId: Int, exitType: Int? = null) {
 
     ;
 
+    val width get() = struct[id]?.width ?: GameMap.WIDTH
+    val height get() = struct[id]?.height ?: GameMap.HEIGHT
+    val mapName get() = struct[id]?.name ?: "Unknown ($id)"
+
+    fun isOutOfMap(x: Int, y: Int): Boolean = x < 0 || y < 0 || x > width || y > height
+    fun isOutOfMap(p: Point): Boolean = isOutOfMap(p.x, p.y)
+
     companion object {
-        fun findById(mapId: Int) : GameMapEnum? {
+        operator fun get(mapId: Int) : GameMap {
             for (value in entries)
-                if (value.mapId == mapId) return value
-            return null
+                if (value.id == mapId) return value
+            return UNKNOWN
         }
+
+        private const val WIDTH = 21000
+        private const val HEIGHT = 13100
+
+        private var struct = load()
+
+        private fun loadMapStruct(): Map<Int, Map<String, String>> {
+            val xml = Http("https://darkorbit-22.bpsecure.com/spacemap/graphics/maps-config.xml").connect.content
+            return "<map\\s+([^>]+)>".toRegex().findAll(xml).associate { tag ->
+                "(\\w+)=\"([^\"]*)".toRegex().findAll(tag.groupValues[1]).map{it.groupValues}
+                    .map { (_, k, v) -> k to v }.associate { it }.toMutableMap()
+                    .let { it.remove("id")!!.toInt() to it }
+            }
+        }
+
+        private fun load() = loadMapStruct().entries.associate {
+            val scale = it.value["scaleFactor"]?.toDouble() ?: 1.0
+            it.key to MapData(it.value["name"] ?: "Unknown (${it.key})", (WIDTH * scale).toInt(), (HEIGHT * scale).toInt())
+        }
+
+        fun updateStruct() {
+            struct = load()
+        }
+
+        private data class MapData(val name: String, val width: Int, val height: Int)
     }
 }

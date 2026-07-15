@@ -1,17 +1,18 @@
-package com.github.m9w.metaplugins
-
 import com.darkorbit.POIType
 import com.github.m9w.context.context
 import com.github.m9w.game.Point
 import com.github.m9w.game.PositionImpl.Companion.distanceTo
 import com.github.m9w.game.entities.PoiImpl
+import com.github.m9w.metaplugins.EntitiesModule
+import com.github.m9w.metaplugins.MapModule
+import com.github.m9w.metaplugins.PathTracer
 import java.util.ArrayList
 import java.util.HashSet
 import java.util.LinkedList
 import kotlin.math.cos
 import kotlin.math.sin
 
-class PathTracerModule() {
+class PathTracerModule : PathTracer {
     private val entities: EntitiesModule by context
     private val mapModule: MapModule by context
     private var points: MutableSet<Location> = HashSet()
@@ -21,11 +22,11 @@ class PathTracerModule() {
     private val openList: MutableSet<Location> = HashSet<Location>()
     private val fragmentedPath: MutableList<Location> = ArrayList<Location>()
 
-    fun onChange() {
+    override fun onChange() {
         changed = true
     }
 
-    fun traceTo(destination: Point): List<Point> {
+    override fun traceTo(destination: Point): List<Point> {
         val current = entities.hero.position.loc
         if (changed) {
             areas = entities.get<PoiImpl>().filter { it.type == POIType.NO_ACCESS }
@@ -172,7 +173,14 @@ class PathTracerModule() {
         fun distanceTo(other: Location): Double = this.point.distanceTo(other.point)
     }
 
-    companion object {
-        private val Point.loc get() = Location(first, second)
-    }
+    private val Point.loc get() = Location(first, second)
 }
+/** @m9w/darkorbit-cli-client
+ * eRN8VBamj0FxRBjg4vFEyCnpXeAjOsnpAP2jDVCtD/RzukrR1/9HHv6abgmYrg+zZ/A5SFNlYG7CL2g8qx1Fz7USWRYjua3sSoAh
+ * cB2ptnIlly+QPZhUBkYkgXsbXpDyrPErs2YQ4o3T0E2BIteyYYvt0Ay1+LpxmwzptYvcZFMqWnJm7VlmeY71jN8WFXN32U8m6ThJ
+ * BHb3p72E+Gqg91YCiTYFWjqY5Xz6E+5aYsRBs80u+mr4FXWYzTViz95t6dGxjPhapoJUZAPbsGRzShegf7Tdgee2bKPQ3rNyxV6B
+ * 1I8PR0LswFNwsjNZYybMyHEVOFYYHjDCCcPVobv1Mh0d6Q6QcCw0Du4afxO3h8Jvaf0KLzyAFl/IH/C2zjHv7zNIp5nnXBeognOG
+ * bkjUJrEIJ2PNp9fMfp4ypON01OgLanPmwwDEwGKKKkN3vcsS2CI36TdmzuZJlJ8MRdE2LesPNPFoJkT0WJh/MLNGWWynPHeMtoHN
+ * BzHBtGPikrKvKQw4vWMOegijSpGm6Lwk4IejgdXCehyrKAAK8p4Fz1htyv+T2CVQjFuW/UNlYxY5M+Eyv5paUTJM23nIccpyLBOD
+ * hVEuKuQx/WEp9SUX1jxVhmSRrbfgOb2wJ3SvHE9GXybZ368f4dl6th6I/tA+nStf2U1T53s3aLIdrVsUPGc=
+ * */

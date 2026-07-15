@@ -1,5 +1,6 @@
 package com.github.m9w.config.property
 
+import com.github.m9w.config.definition.Definition
 import com.github.m9w.config.entity.ConfigMapImpl.Companion.unitToNull
 import com.github.m9w.config.entity.ConfigNode
 import com.github.m9w.config.entity.ConfigNode.Companion.encode
@@ -9,9 +10,9 @@ import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 
 @Suppress("UNCHECKED_CAST")
-open class BasicProperty<T>(val root: ConfigNode.Root, private val default: T, externalUpdate: (String)->Unit = {}) : ReadWriteProperty<Any, T> {
+open class BasicProperty<T>(val root: ConfigNode.Root, private val default: T, private val definition: Definition<T>) : ReadWriteProperty<Any, T> {
     init {
-        allAliveProperties[this] = externalUpdate
+        allAliveProperties[this] = definition.externalUpdate
     }
     
     override fun getValue(thisRef: Any, property: KProperty<*>): T {
@@ -23,6 +24,7 @@ open class BasicProperty<T>(val root: ConfigNode.Root, private val default: T, e
     override fun setValue(thisRef: Any, property: KProperty<*>, value: T) {
         if (root.isComplex) root.wrap(value ?: Unit)
         else root.write(value)
+        definition.onUpdate(value)
     }
 
     override fun equals(other: Any?): Boolean = this === other

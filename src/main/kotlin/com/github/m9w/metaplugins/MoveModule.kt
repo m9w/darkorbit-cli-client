@@ -21,12 +21,12 @@ import kotlin.math.hypot
 class MoveModule {
     private val scheduler: Scheduler by context
     private val gameEngine: GameEngine by context
-    private val pathTracer: PathTracerModule by context
+    private val pathTracer: PathTracer by context
     private val entities: EntitiesModule by context
     private val map: MapModule by context
     private var onComplete: (Point) -> Unit = {}
     private var updatePosition: (Point) -> Unit = {}
-    private var startFrom: Point = Pair(0,0)
+    private var startFrom: Point = Pair(0, 0)
     private var lastMove = 0L
     private var scheduledPoint: Point? = null
     val nextPoints: LinkedList<Point> = LinkedList()

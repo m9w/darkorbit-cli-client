@@ -10,6 +10,7 @@ import com.github.m9w.feature.annotations.SystemEvents
 import com.github.m9w.feature.waitMs
 import com.github.m9w.metaplugins.proxy.ProxyModule
 import com.github.m9w.context.optionalContext
+import com.github.m9w.feature.annotations.OnEvent
 import com.github.m9w.protocol.Factory
 import java.awt.Color
 
@@ -18,53 +19,67 @@ class GameEngine {
     private val scheduler: Scheduler by context
     private val proxy: ProxyModule? by optionalContext
     val userIdAndSid get() = authentication.run { "$userID|$sessionID" }
-    var network: NetworkLayer = NetworkLayer(); private set
+    lateinit var network: NetworkLayer; private set
     var initState: State by accountConfig(State.IDLE)
     var state: State by accountConfig(State.NO_AUTH, false) {
-        onUpdate = { scheduler.sendEvent(SystemEvents.ENGINE_STATE_CHANGED, it.name, true) }
+        onUpdate = { scheduler.sendEvent(SystemEvents.ON_STATE_CHANGED, it.name, false) }
     }
 
     enum class State(val color: Color) {
-        NO_AUTH(Color.darkGray),
-        NOT_CONNECTED(Color.gray),
-        NO_LOGIN(Color.lightGray),
-        DESTROYED(Color.red),
-        NORMAL(Color.green),
-        REPAIRING(Color.magenta),
-        TRAVELING(Color.cyan),
-        ESCAPING(Color.orange),
-        IDLE(Color.yellow),
-        STOPPED(Color.black),
+        NO_AUTH(Color.darkGray), // Waiting auth event
+        NOT_CONNECTED(Color.gray), // Waiting connecting to server
+        CONNECTING(Color.gray), // Waiting ack server
+        NO_LOGIN(Color.lightGray), // Waiting sending login data
+        DESTROYED(Color.red), // Marker state when ship destroyed
+        NORMAL(Color.green), // General working state
+        REPAIRING(Color.magenta), // Trigger interrupt for repairing
+        TRAVELING(Color.cyan), // Marker state when ship change map
+        ESCAPING(Color.orange), // Trigger to find safe zone
+        IDLE(Color.yellow), // Keep connection
+        DISCONNECTED_TEMPORARY(Color.black), // Disconnected for change hangar, when exist task that restore connection
+        DISCONNECTED(Color.black), // Unexpected disconnect, like close connection
+        STOPPED(Color.black), // Stop event trigger disconnecting
         ;
         val isNotConnected: Boolean get() = this.ordinal < NORMAL.ordinal
     }
 
-    fun connect() {
+    @OnEvent(SystemEvents.ON_STATE_CHANGED)
+    private fun connect(body: String) {
+        if (state != State.NOT_CONNECTED) return
+        if (::network.isInitialized && network.isAlive()) return
         try {
-            state = State.NOT_CONNECTED
-            network.onDisconnect = {}
-            network.close()
-            network = NetworkLayer(authentication.address, proxy, scheduler::sendEvent)
-            network.onDisconnect = { scheduler.sendEvent(SystemEvents.ON_DISCONNECT) }
-            scheduler.sendEvent(SystemEvents.ON_CONNECT)
+            state = State.CONNECTING
+            network = NetworkLayer(
+                authentication.address, proxy,
+                handle = scheduler::sendEvent,
+                onDisconnect = {
+                    if (state != State.STOPPED && state != State.DISCONNECTED_TEMPORARY)
+                        state = State.DISCONNECTED
+                    println("Disconnected by $it")
+                },
+            )
+            state = State.NO_LOGIN
         } catch (e: Exception) {
             e.printStackTrace()
-            scheduler.sendEvent(SystemEvents.ON_DISCONNECT, async = true)
+            state = State.DISCONNECTED
         }
     }
 
-    fun disconnect() {
+    fun disconnectTemporary(reason: String) {
+        state = State.DISCONNECTED_TEMPORARY
+        network.close(reason)
+    }
+
+    fun stop(reason: String) {
         proxy?.releaseProxy()
-        network.close()
         state = State.STOPPED
+        network.close(reason)
     }
 
     suspend fun reconnect(reconnectInMs: Long = 0, keepProxy: Boolean = true) {
-        network.close()
+        disconnectTemporary("reconnecting in $reconnectInMs ms")
         if (reconnectInMs > 0) {
             if (!keepProxy) proxy?.releaseProxy()
-            network.close()
-            state = State.STOPPED
             waitMs(reconnectInMs)
         }
         state = State.NOT_CONNECTED

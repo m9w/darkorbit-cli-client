@@ -1,6 +1,7 @@
 package com.github.m9w.protocol
 
 import com.darkorbit.ProtocolPacket
+import com.github.m9w.util.isTimeout
 import com.google.gson.Gson
 import io.netty.buffer.ByteBuf
 import java.net.URI
@@ -9,11 +10,18 @@ import java.util.LinkedList
 
 object ProtocolParser {
     private val struct: ProtocolStruct = ProtocolStruct()
+    private var lastReload = 0L
 
     fun getVersion() = struct.hash
 
     @Synchronized
-    fun reload() = struct.load(GitHubAPI.getLatestProtocol("m9w/darkorbit-protocol"))
+    fun reload() {
+        if (isTimeout(lastReload, min = 1)){
+            lastReload = System.currentTimeMillis()
+            struct.load(GitHubAPI.getLatestProtocol("m9w/darkorbit-protocol"))
+        }
+    }
+
 
     fun getClass(name: String) = struct.getClass(name)
 

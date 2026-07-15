@@ -34,8 +34,8 @@ class ProtocolStruct() {
     inner class ProtocolClass private constructor(private val type: String, data: Map<String, String>, private val list: MutableList<ProtocolField>) : List<ProtocolClass.ProtocolField> by Collections.unmodifiableList(list) {
         constructor (type: String, data: Map<String, String>) : this(type, data, ArrayList())
 
-        val name: String = type.split("#".toRegex())[0]
-        val id: Int = type.split("#".toRegex())[1].toInt()
+        val name: String = type.split("#")[0]
+        val id: Int = type.split("#")[1].toInt()
 
         init {
             struct[id] = this

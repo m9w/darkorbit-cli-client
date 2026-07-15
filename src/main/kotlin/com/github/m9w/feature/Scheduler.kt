@@ -134,7 +134,7 @@ class Scheduler : Runnable, Closeable, Classifier<Scheduler> {
                 e.printStackTrace()
             }
         }
-        runCatching { engine.disconnect() }
+        runCatching { engine.stop("Scheduler interrupted") }
         Context.close()
     }
 

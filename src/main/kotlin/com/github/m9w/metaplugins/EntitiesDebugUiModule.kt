@@ -240,6 +240,7 @@ class EntitiesDebugUiModule(private val block: (AuthenticationProvider, DynamicM
         }
     }
 
+    @get:Synchronized
     private val AuthenticationProvider.duplicateCheck: AuthenticationProvider get() {
         if (instances.any { it.auth.userID == userID }) throw RuntimeException("Account $userID already exist")
         return this
@@ -260,7 +261,7 @@ class EntitiesDebugUiModule(private val block: (AuthenticationProvider, DynamicM
 
     private inner class InnerModule {
         val auth: AuthenticationProvider by context
-        val pathTracer: PathTracerModule by context
+        val pathTracer: PathTracer by context
         val moveModule: MoveModule by context
         val entities: EntitiesModule by context
         val engine: GameEngine by context

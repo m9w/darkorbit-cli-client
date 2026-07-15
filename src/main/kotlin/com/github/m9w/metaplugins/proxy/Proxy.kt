@@ -2,6 +2,7 @@ package com.github.m9w.metaplugins.proxy
 
 import kotlinx.io.IOException
 import java.net.InetSocketAddress
+import java.net.StandardSocketOptions
 import java.nio.ByteBuffer
 import java.nio.channels.AsynchronousByteChannel
 import java.nio.channels.AsynchronousSocketChannel
@@ -17,7 +18,7 @@ data class Proxy(val host: String, val port: Int, val user: String? = null, val 
     val publicIp by lazy { this.requestPublicIp() }
 
     fun openTunnel(dest: InetSocketAddress): AsynchronousByteChannel {
-        val channel = AsynchronousSocketChannel.open()
+        val channel = AsynchronousSocketChannel.open().setOption(StandardSocketOptions.TCP_NODELAY, true)
         channel.connect(socket).get(5, TimeUnit.SECONDS)
         val tunnel = type.tunnel(channel)
         type.establish(tunnel, this, dest)

@@ -25,9 +25,9 @@ object PluginRepo {
 
     var plugins: MutableList<String> by staticConfig(mutableListOf())
 
-    val coreClasses = listOf(Scheduler::class, AuthModule::class, GameEngine::class, LoginModule::class, ProxyModule::class, EnvProxyPool::class, BasicRepairModule::class, EntitiesModule::class, MapModule::class, PathTracerModule::class, PersistYamlConfig::class, MoveModule::class)
+    val coreClasses = listOf(Scheduler::class, GameEngine::class, ProxyModule::class, EnvProxyPool::class, EntitiesModule::class, MapModule::class, PersistYamlConfig::class, MoveModule::class)
 
-    inline fun <reified T>getCoreModule() = corePlugin.definition!!.modules.first { it.abstraction == T::class }
+    inline fun <reified T> getCoreModule() = corePlugin.definition!!.modules.first { it.abstraction == T::class }
 
     val corePlugin: Plugin by lazy {
         Plugin("core", "", PluginType.CORE).apply {

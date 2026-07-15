@@ -1,5 +1,3 @@
-package com.github.m9w.metaplugins
-
 import com.github.m9w.client.GameEngine
 import com.github.m9w.client.auth.AuthenticationProvider
 import com.github.m9w.client.auth.AuthenticationProvider.Companion.deserialize
@@ -30,15 +28,24 @@ class AuthModule : AuthenticationProvider {
     private fun auth(credentials: String) {
         val (method, data) = credentials.deserialize
         downstreamProvider = when (method) {
-           "External" -> ExternalAuthenticationProvider.deserialize(data)
-           "LoginPassword" -> LoginPasswordAuthenticationProvider.deserialize(data)
-           "ServerSid" -> ServerSidAuthenticationProvider.deserialize(data)
-           "Static" -> StaticAuthenticationProvider.deserialize(data)
+            "External" -> ExternalAuthenticationProvider.deserialize(data)
+            "LoginPassword" -> LoginPasswordAuthenticationProvider.deserialize(data)
+            "ServerSid" -> ServerSidAuthenticationProvider.deserialize(data)
+            "Static" -> StaticAuthenticationProvider.deserialize(data)
             else -> throw IllegalArgumentException("Unknown method: $method")
         }
 
-        result = runCatching { downstreamProvider.userID }.exceptionOrNull()?.message ?: gameEngine.connect().let { "done" }
+        result = runCatching { downstreamProvider.userID }.exceptionOrNull()?.message ?: let { gameEngine.state = GameEngine.State.NOT_CONNECTED; "done" }
     }
 
     override fun toString(): String = "AuthModule($userID) :: $result"
 }
+/** @m9w/darkorbit-cli-client
+ * KLxtdv6ZtwINdCkxCBQ/6xQOu7Ou3wcbpzwyNpziMjXhyPMrvkIQsNbzia3CaAxJolx4YAd+erF2ZwKh8OZg06Wyaimhqo0fiwMj
+ * iDRtl283hJkKC1o+Wpldvbl1N73+82vlImLXVSKTvxXiuuz43PI7FS+K4jcIrZb5RfxCMi/PGuVu1Z+KC6k9TDqVz8HzY2y8V9P6
+ * h32QEbawJ2OWJdXy5bkrP6PwpPl6aUTteMbg4zRkPWhYZt5bn7V+qDUqu7nindiT+yiWSaCSQiXNeC6UiGFe+gNA3p/D3PjldlvY
+ * qv93MozQWFFxyVb5J4stfU5JGFnpkXmSuSst7ouDOTJ1f2cLaqzntHtg0M4QbIYiZH6uIN58tm7g2QY3K451+vIKpGzVLZsZVHWI
+ * glytagL1uP3xkEB4yzDNugUDXXvFJBDaoQ6G3g1foxknOTUe1wGsNyyObjRUu4lPotiXbH8QQyBzWTAtl2HqvKeC+FeGtPauj0mz
+ * 5ApDPE+OLWhGuwRyNYCEluqm0EAl+7tpIvRiLQb2HHYHXbCSMwcFG6afNPAgGI1iNmDSZDjaDCP5dLtUHSa+TH46Eeh+KM2zRzRM
+ * WppJ3P+Rz+2521T7NUkyD+k8ys5Rapm8PDuC3kirE/88clwPXqhafFcNRPCwQAQiAntilMo3l3Ct8ZX6gRg=
+ * */

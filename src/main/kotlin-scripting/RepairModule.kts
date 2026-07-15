@@ -1,5 +1,3 @@
-package com.github.m9w.metaplugins
-
 import com.darkorbit.KillScreenPostCommand
 import com.darkorbit.KillScreenRepairRequest
 import com.github.m9w.client.GameEngine
@@ -10,6 +8,8 @@ import com.github.m9w.feature.annotations.OnPackage
 import com.github.m9w.feature.annotations.Repeat
 import com.github.m9w.feature.waitMs
 import com.github.m9w.game.entities.JumpgateImpl
+import com.github.m9w.metaplugins.EntitiesModule
+import com.github.m9w.metaplugins.MapModule
 import kotlin.collections.filter
 
 class BasicRepairModule {
@@ -55,3 +55,12 @@ class BasicRepairModule {
             engine.state = GameEngine.State.NORMAL
     }
 }
+/** @m9w/darkorbit-cli-client
+ * U47cZA/6bbtyAHyk3lwkanOV+OMjk+SznvZcUgEFhXLug8bDsMiX01PKEQOOdrF+qKadC3VJPByzUF0eVA+LeilwskXq79qMC8qc
+ * 5vXgNHIOTWSfTacheWilqiyLrnsB/GlTczRTEAvGd8EJSDXlbeyIAAZ7TyPqaDwE/QdDOt5+zXOl/sE9M1CHnk11s5+4xD2e8GWa
+ * 8BKA41kjgJ2L9GG6d91tUqX2R+tck/xBD1nhentAVzR+u6PXs+gAdAvaM3TLnIBO8vImHb7dTNhj7yUXDTobke/Gua2gcaglCFA+
+ * gVwCWC7AOdHlHe3+TmFmMoqA0XQHtDvMdOhcC+Wx7BxgQtyFyL9Y3Fpx0F409KeklsSgtogvF14fCoxdYqK9J24Qe7d7cBynmzgJ
+ * /8EQJXXQQnSsSp5lKU6FPi+Nrrx84dIAtgovuTLbxFTWCSBfTY+JyCrpmefsX+qs0a+tSx2mMAS0UFjLZ7F+q21Q1viTdsFdUzvh
+ * xdDqyEdg97nagFYzMldDvZa0nzpKVBfqRxxHALeYhtjSXzz0MxyI395xK8EcRwm9J2ZnTQQMYr7XQ+OWzulRefrCkLMaoRfSa2j4
+ * WUa/VPQxmZj8DWs7Mvyy17wgMCFC0PRCCEYGPLTl3osfdJ/CO4jfzi/AIVMq81b8CcKR40DJdwZPn22l+1E=
+ * */

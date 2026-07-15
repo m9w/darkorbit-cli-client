@@ -30,19 +30,21 @@ interface AuthenticationProvider : Classifier<AuthenticationProvider> {
             StaticAuthenticationProvider(userID, server, sessionID, instanceId, mapId, clientType)
 
         @Synchronized
-        fun getMapAddress(host: String, mapId: Int): InetSocketAddress {
-            val records = cache.computeIfAbsent(host) {
-                val xml = String(URI("$host/spacemap/xml/maps.php").toURL().readBytes())
-                System.currentTimeMillis() to mapRegex.findAll(xml).associate { match ->
-                    val (host, port) = match.groupValues[2].split(":")
-                    match.groupValues[1].toInt() to findReachableIp(host, port.toInt())
+        fun getMapAddress(host: String, mapId: Int): InetSocketAddress = cache.compute(host) { host, value ->
+            if (value == null || isTimeout(value.first, min = 15)) requestServers(host)
+            else value
+        }?.second[mapId] ?: throw IllegalArgumentException("Map $mapId not found")
+
+
+        fun requestServers(host: String) = URI("$host/spacemap/xml/maps.php").toURL().readBytes()
+            .let(::String)
+            .let { mapRegex.findAll(it) }
+            .associate {
+                it.groupValues[2].split(":").let { (host, port) ->
+                    it.groupValues[1].toInt() to findReachableIp(host, port.toInt())
                 }
             }
-
-            return if (isTimeout(records.first, min = 15))
-                cache.remove(host).let { getMapAddress(host, mapId) }
-            else records.second[mapId] ?: throw IllegalArgumentException("Map $mapId not found")
-        }
+            .let { System.currentTimeMillis() to it }
 
         fun findReachableIp(host: String, port: Int): InetSocketAddress {
             InetAddress.getAllByName(host).forEach {

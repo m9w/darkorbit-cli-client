@@ -7,65 +7,63 @@ import com.github.m9w.protocol.ProtocolParser
 import io.netty.buffer.ByteBuf
 import io.netty.buffer.ByteBufUtil
 import io.netty.buffer.PooledByteBufAllocator
-import io.netty.buffer.Unpooled
+import io.netty.buffer.PooledByteBufAllocatorMetric
 import java.io.Closeable
 import java.net.InetSocketAddress
+import java.net.StandardSocketOptions
 import java.nio.channels.AsynchronousByteChannel
 import java.nio.channels.AsynchronousSocketChannel
 import java.nio.channels.CompletionHandler
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
-class NetworkLayer(address: InetSocketAddress = InetSocketAddress(0), proxyModule: ProxyModule? = null, val handle: (ProtocolPacket)->Unit = {}) : Closeable {
-    private val client: AsynchronousByteChannel
+class NetworkLayer(address: InetSocketAddress, proxyModule: ProxyModule? = null, val handle: (ProtocolPacket)->Unit = {}, val onDisconnect: (String) -> Unit) : Closeable {
+    private val client: AsynchronousByteChannel = proxyModule?.performConnect(address) ?: AsynchronousSocketChannel.open().setOption(StandardSocketOptions.TCP_NODELAY, true).apply { connect(address).get(5, TimeUnit.SECONDS) }
+
     private var isDisconnected = AtomicBoolean(false)
-    var onConnectHandler: () -> Unit = {}
-    var onDisconnect: () -> Unit = {}
+    private val lengthBuf: ByteBuf = pool.buffer(3)
+    private var isFirst = true
 
     init {
-        if (address.port != 0) {
-            client = proxyModule?.performConnect(address) ?: AsynchronousSocketChannel.open().apply { connect(address).get(5, TimeUnit.SECONDS) }
+        runCatching {
             println("[$timePrefix] Connected to ${address.hostName}:${address.port}${if(proxyModule == null) "" else " over $proxyModule"}")
-            onConnectHandler.invoke()
             onRead()
-        } else client = AsynchronousSocketChannel.open()
+        }.closeOnFail()
     }
 
-    private var isFirst = true
-    fun send(packageObject: Any) {
+    @Synchronized
+    fun send(packageObject: ProtocolPacket) {
         if (debug) println("<<$packageObject")
         val raw = ProtocolParser.serialize(packageObject)
         val buffer = if (!isFirst) pool.buffer(raw.size + 3)
         else { isFirst = false; pool.buffer(raw.size + 4).also { it.writeByte(0) } }
         try {
             client.write(buffer.writeMedium(raw.size).writeBytes(raw).nioBuffer()).get()
-        } catch (_: Exception) {
-            close()
+        } catch (e: Throwable) {
+            close("ERROR " + e.message)
         } finally {
             buffer.release()
         }
     }
 
     private fun onRead() {
-        val lengthBuf: ByteBuf = Unpooled.buffer(3)
-        val dst = lengthBuf.nioBuffer(0, 3)
-        if (isAlive()) client.read(dst, lengthBuf, object : CompletionHandler<Int, ByteBuf> {
+        lengthBuf.clear()
+        client.read(lengthBuf.nioBuffer(0, 3), lengthBuf, object : CompletionHandler<Int, ByteBuf> {
             override fun completed(bytesRead: Int, buf: ByteBuf) {
-                if (bytesRead == -1) { close(); return }
+                if (bytesRead == -1) { close("[ERROR] End of read stream"); return }
                 buf.writerIndex(buf.writerIndex() + bytesRead)
                 if (buf.readableBytes() < 3) {
-                    client.read(buf.nioBuffer(buf.writerIndex(), 3 - buf.readableBytes()), buf, this)
+                    runCatching {
+                        client.read(buf.nioBuffer(buf.writerIndex(), 3 - buf.readableBytes()), buf, this)
+                    }.closeOnFail()
                     return
                 }
-                val length = buf.readUnsignedMedium()
-                buf.release()
-                val payloadBuf = pool.buffer(length)
-                readPayload(payloadBuf)
+                val buffer = pool.buffer(buf.readUnsignedMedium())
+                runCatching { readPayload(buffer) }.closeOnFail { buffer.release() }
             }
 
-            override fun failed(exc: Throwable, buf: ByteBuf) {
-                buf.release()
-                close()
+            override fun failed(e: Throwable, buf: ByteBuf) {
+                close("[ERROR] " + e.message)
             }
         })
     }
@@ -74,18 +72,19 @@ class NetworkLayer(address: InetSocketAddress = InetSocketAddress(0), proxyModul
         val dst = payloadBuf.nioBuffer(payloadBuf.writerIndex(), payloadBuf.writableBytes())
         client.read(dst, payloadBuf, object : CompletionHandler<Int, ByteBuf> {
             override fun completed(bytesRead: Int, buf: ByteBuf) {
-                if (bytesRead == -1) { close(); return }
+                if (bytesRead == -1) { close("[ERROR] End of read stream"); return }
                 buf.writerIndex(buf.writerIndex() + bytesRead)
                 if (buf.readableBytes() < buf.capacity()) {
-                    client.read(buf.nioBuffer(buf.writerIndex(), buf.writableBytes()), buf, this)
+                    runCatching {
+                        client.read(buf.nioBuffer(buf.writerIndex(), buf.writableBytes()), buf, this)
+                    }.closeOnFail { buf.release() }
                     return
                 }
-
                 try {
                     val parsed = ProtocolParser.deserialize(buf) ?: throw RuntimeException("Parsed object is null")
                     if (debug) println(">>$parsed")
                     handle(parsed)
-                } catch (e: Exception) {
+                } catch (e: Throwable) {
                     if (debug) {
                         buf.resetReaderIndex()
                         println("!>Protocol parser cannot parse sequence (${buf.readableBytes()}) ${ByteBufUtil.hexDump(buf).uppercase()} by reason ${e.message}")
@@ -93,12 +92,12 @@ class NetworkLayer(address: InetSocketAddress = InetSocketAddress(0), proxyModul
                 } finally {
                     buf.release()
                 }
-                onRead()
+                runCatching { onRead() }.closeOnFail()
             }
 
             override fun failed(exc: Throwable, buf: ByteBuf) {
                 buf.release()
-                close()
+                close("[ERROR] " + exc.message)
             }
         })
     }
@@ -106,14 +105,24 @@ class NetworkLayer(address: InetSocketAddress = InetSocketAddress(0), proxyModul
     fun isAlive(): Boolean = try { client.isOpen } catch (_: Exception) { false }
 
     override fun close() {
-        try { client.close() } catch (_: Exception) {}
-        if (!isDisconnected.getAndSet(true)) onDisconnect()
+        close("Closed as interface")
     }
+
+    fun close(message: String) {
+        runCatching { client.close() }
+        if (!isDisconnected.getAndSet(true)) {
+            lengthBuf.release()
+            onDisconnect(message)
+        }
+    }
+
+    private fun Result<*>.closeOnFail(block: () -> Unit = {}) = onFailure { block(); close("[ERROR] " + it.message) }
 
     companion object {
         var debug = false
         private val pool = PooledByteBufAllocator(true)
-        private val metric = pool.metric()
-        val memoryUsage: Long get() = metric.usedDirectMemory()
+        val metric: PooledByteBufAllocatorMetric = pool.metric()
+        val directUsage: Long get() = metric.usedDirectMemory()
+        val heapUsage: Long get() = metric.usedHeapMemory()
     }
 }

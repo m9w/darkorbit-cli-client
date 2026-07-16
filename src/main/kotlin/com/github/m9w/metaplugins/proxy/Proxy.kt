@@ -45,7 +45,10 @@ data class Proxy(val host: String, val port: Int, val user: String? = null, val 
             }
         }
 
-    override fun toString(): String = "$type://$user:$pass@$host:$port"
+    override fun toString(): String {
+        return "$type://" + (if (user != null) (user + (if (pass.isEmpty()) "" else ":$pass") + "@") else "") +
+        host + (if (port != type.defaultPort) ":$port" else "")
+    }
 
     companion object {
         private val pattern = Regex("""^(?i)(\w+)://(?:([^:@]+)(?::([^@]+))?@)?([^:@]+)(?::(\d+))?$""")

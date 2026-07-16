@@ -1,7 +1,8 @@
 package com.github.m9w.client.auth
 
-import com.github.m9w.client.auth.AuthenticationProvider.Companion.deserialize
-import com.github.m9w.client.auth.AuthenticationProvider.Companion.serialize
+import com.github.m9w.feature.timePrefix
+import com.github.m9w.metaplugins.AuthenticationProvider.Companion.deserialize
+import com.github.m9w.metaplugins.AuthenticationProvider.Companion.serialize
 import com.github.m9w.util.Http
 import com.github.m9w.util.Http.Companion.content
 import kotlin.lazy
@@ -12,6 +13,7 @@ class LoginPasswordAuthenticationProvider(private val login: String, private val
     override val sid get() = serverSidPair.second
 
     private fun login(): Pair<String, String> {
+        println("[$timePrefix] Login by login + password ($login)")
         val mainPage = Http("https://www.darkorbit.com").setUserAgent(userAgent).connect.content
         val token = mainPage.substringAfter("token=").substringBefore("\"")
         val auth = Http("https://sas.bpsecure.com/Sas/Authentication/Bigpoint?authUser=22&token=$token", "POST")

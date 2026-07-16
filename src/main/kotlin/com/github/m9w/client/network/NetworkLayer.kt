@@ -17,8 +17,15 @@ import java.nio.channels.CompletionHandler
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
-class NetworkLayer(address: InetSocketAddress, proxyModule: ProxyModule? = null, val handle: (ProtocolPacket)->Unit = {}, val onDisconnect: (String) -> Unit) : Closeable {
-    private val client: AsynchronousByteChannel = proxyModule?.performConnect(address) ?: AsynchronousSocketChannel.open().setOption(StandardSocketOptions.TCP_NODELAY, true).apply { connect(address).get(5, TimeUnit.SECONDS) }
+class NetworkLayer(
+    address: InetSocketAddress,
+    proxyModule: ProxyModule? = null,
+    val handle: (ProtocolPacket)->Unit = {},
+    val onDisconnect: (String) -> Unit
+) : Closeable {
+    private val client: AsynchronousByteChannel = proxyModule?.performConnect(address)
+        ?: AsynchronousSocketChannel.open().setOption(StandardSocketOptions.TCP_NODELAY, true)
+            .apply { connect(address).get(5, TimeUnit.SECONDS) }
 
     private var isDisconnected = AtomicBoolean(false)
     private val lengthBuf: ByteBuf = pool.buffer(3)

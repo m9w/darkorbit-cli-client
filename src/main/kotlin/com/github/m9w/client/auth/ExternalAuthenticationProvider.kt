@@ -1,13 +1,16 @@
 package com.github.m9w.client.auth
 
-import com.github.m9w.client.auth.AuthenticationProvider.Companion.deserialize
-import com.github.m9w.client.auth.AuthenticationProvider.Companion.serialize
+import com.github.m9w.feature.timePrefix
+import com.github.m9w.metaplugins.AuthenticationProvider
+import com.github.m9w.metaplugins.AuthenticationProvider.Companion.deserialize
+import com.github.m9w.metaplugins.AuthenticationProvider.Companion.serialize
 import com.github.m9w.util.Http
 import com.github.m9w.util.Http.Companion.asJson
 import com.google.gson.JsonObject
 
 class ExternalAuthenticationProvider(private val externalIdentifier: String) : AuthenticationProvider {
     private val loginParams: JsonObject by lazy {
+        println("[$timePrefix] perform external login for $externalIdentifier")
         Http(System.getenv("external_login_endpoint"), "POST")
             .apply { System.getenv("external_auth_value")?.let { setRawHeaders("Authorization" to it) } }
             .setParams("login" to externalIdentifier)

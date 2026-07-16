@@ -1,6 +1,6 @@
 package config
 
-import com.github.m9w.client.auth.AuthenticationProvider
+import com.github.m9w.metaplugins.AuthenticationProvider
 import com.github.m9w.client.auth.ClientType
 import com.github.m9w.config.module.HashMapConfig
 import com.github.m9w.config.staticConfig

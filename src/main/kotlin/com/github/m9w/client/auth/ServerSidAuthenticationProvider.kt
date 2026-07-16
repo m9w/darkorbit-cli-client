@@ -1,13 +1,16 @@
 package com.github.m9w.client.auth
 
-import com.github.m9w.client.auth.AuthenticationProvider.Companion.deserialize
-import com.github.m9w.client.auth.AuthenticationProvider.Companion.serialize
+import com.github.m9w.feature.timePrefix
+import com.github.m9w.metaplugins.AuthenticationProvider
+import com.github.m9w.metaplugins.AuthenticationProvider.Companion.deserialize
+import com.github.m9w.metaplugins.AuthenticationProvider.Companion.serialize
 import com.github.m9w.util.Http
 import com.github.m9w.util.Http.Companion.asJson
 import com.github.m9w.util.Http.Companion.content
 import com.google.gson.Gson
 
-open class ServerSidAuthenticationProvider(protected open val server: String, protected open val sid: String, override val type: ClientType) : AuthenticationProvider {
+open class ServerSidAuthenticationProvider(protected open val server: String, protected open val sid: String, override val type: ClientType) :
+    AuthenticationProvider {
     protected val loginParams: Map<String, Any> by lazy { when (type) {
         ClientType.UNITY -> getUnityLoginParams()
         ClientType.FLASH -> getFlashLoginParams()
@@ -24,9 +27,13 @@ open class ServerSidAuthenticationProvider(protected open val server: String, pr
     final override var mapId: Int = -1; get() = if (field == -1) loginParams["mapID"]?.toString()?.toInt() ?: 1 else field
     override val serialized: String = serialize("ServerSid", server, sid, type)
 
-    private val getLastUnityVersion get() = Http("https://alicdn-oss-prod.darkorbit.com/vc/current.txt").connect.content
+    private val getLastUnityVersion: String get() {
+        println("[$timePrefix] request unity client version")
+        return Http("https://alicdn-oss-prod.darkorbit.com/vc/current.txt").connect.content
+    }
 
     private fun getUnityLoginParams(): Map<String, Any> {
+        println("[$timePrefix] request unity map revolution")
         return Http("https://${server}.darkorbit.com/unityApi/login.php")
                 .setUserAgent(userAgent)
                 .setSid(sid).connect
@@ -34,9 +41,13 @@ open class ServerSidAuthenticationProvider(protected open val server: String, pr
                 .let { Gson().fromJson<Map<String, Any>>(it["data"], Map::class.java) }
     }
 
-    private val getLastFlashVersion get() = Http("https://darkorbit-22-client.bpsecure.com/bpflashclient/windows.x64/repository/Updates.xml").connect.content.substringAfter("<Version>").substringBefore("</Version>")
+    private val getLastFlashVersion: String get() {
+        println("[$timePrefix] request flash client version")
+        return Http("https://darkorbit-22-client.bpsecure.com/bpflashclient/windows.x64/repository/Updates.xml").connect.content.substringAfter("<Version>").substringBefore("</Version>")
+    }
 
     private fun getFlashLoginParams(): Map<String, Any> {
+        println("[$timePrefix] request flash map revolution")
         val content = Http("https://${server}.darkorbit.com/indexInternal.es?action=internalMapRevolution")
                 .setUserAgent(userAgent).setSid(sid).connect.content
         return if (content.contains("flashembed("))

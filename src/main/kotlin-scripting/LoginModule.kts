@@ -1,7 +1,7 @@
 import com.darkorbit.*
 import com.github.m9w.feature.Scheduler
 import com.github.m9w.client.GameEngine
-import com.github.m9w.client.auth.AuthenticationProvider
+import com.github.m9w.metaplugins.AuthenticationProvider
 import com.github.m9w.context.context
 import com.github.m9w.feature.annotations.OnEvent
 import com.github.m9w.feature.annotations.OnPackage

@@ -1,6 +1,6 @@
 import com.github.m9w.client.GameEngine
-import com.github.m9w.client.auth.AuthenticationProvider
-import com.github.m9w.client.auth.AuthenticationProvider.Companion.deserialize
+import com.github.m9w.metaplugins.AuthenticationProvider
+import com.github.m9w.metaplugins.AuthenticationProvider.Companion.deserialize
 import com.github.m9w.client.auth.ClientType
 import com.github.m9w.client.auth.ExternalAuthenticationProvider
 import com.github.m9w.client.auth.LoginPasswordAuthenticationProvider

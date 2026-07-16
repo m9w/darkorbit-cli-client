@@ -5,7 +5,7 @@ import com.darkorbit.ShapeType
 import com.darkorbit.ShipInitializationCommand
 import com.github.m9w.feature.Scheduler
 import com.github.m9w.client.GameEngine
-import com.github.m9w.client.auth.AuthenticationProvider
+import com.github.m9w.metaplugins.AuthenticationProvider
 import com.github.m9w.client.auth.ClientType
 import com.github.m9w.client.auth.ExternalAuthenticationProvider
 import com.github.m9w.client.network.NetworkLayer

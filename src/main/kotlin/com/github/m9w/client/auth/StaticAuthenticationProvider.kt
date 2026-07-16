@@ -1,7 +1,8 @@
 package com.github.m9w.client.auth
 
-import com.github.m9w.client.auth.AuthenticationProvider.Companion.deserialize
-import com.github.m9w.client.auth.AuthenticationProvider.Companion.serialize
+import com.github.m9w.metaplugins.AuthenticationProvider
+import com.github.m9w.metaplugins.AuthenticationProvider.Companion.deserialize
+import com.github.m9w.metaplugins.AuthenticationProvider.Companion.serialize
 import kotlin.text.toInt
 
 class StaticAuthenticationProvider(

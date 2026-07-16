@@ -1,5 +1,6 @@
 package com.github.m9w.game.entities
 
+import com.github.m9w.feature.timePrefix
 import com.github.m9w.game.Point
 import com.github.m9w.game.PositionImpl.Companion.x
 import com.github.m9w.game.PositionImpl.Companion.y
@@ -229,6 +230,7 @@ enum class GameMap(val id: Int, exitType: Int? = null) {
         private var struct = load()
 
         private fun loadMapStruct(): Map<Int, Map<String, String>> {
+            println("[$timePrefix] loading spacemap config")
             val xml = Http("https://darkorbit-22.bpsecure.com/spacemap/graphics/maps-config.xml").connect.content
             return "<map\\s+([^>]+)>".toRegex().findAll(xml).associate { tag ->
                 "(\\w+)=\"([^\"]*)".toRegex().findAll(tag.groupValues[1]).map{it.groupValues}

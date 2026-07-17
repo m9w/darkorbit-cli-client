@@ -1,17 +1,16 @@
 import com.darkorbit.*
-import com.github.m9w.feature.Scheduler
 import com.github.m9w.client.GameEngine
-import com.github.m9w.metaplugins.AuthenticationProvider
 import com.github.m9w.context.context
+import com.github.m9w.context.optionalContext
+import com.github.m9w.feature.Scheduler
 import com.github.m9w.feature.annotations.OnEvent
 import com.github.m9w.feature.annotations.OnPackage
 import com.github.m9w.feature.annotations.SystemEvents
 import com.github.m9w.feature.waitMs
-import com.github.m9w.protocol.ProtocolParser
 import com.github.m9w.feature.waitOnPackage
+import com.github.m9w.metaplugins.AuthenticationProvider
 import com.github.m9w.metaplugins.proxy.ProxyModule
-import com.github.m9w.context.optionalContext
-import com.github.m9w.feature.timePrefix
+import com.github.m9w.protocol.ProtocolParser
 import java.io.InterruptedIOException
 
 @Suppress("unused")
@@ -23,9 +22,10 @@ class LoginModule {
     private val authentication: AuthenticationProvider by context
     private val proxy: ProxyModule? by optionalContext
 
-    @OnEvent(SystemEvents.ON_STATE_CHANGED)
+    @OnEvent(SystemEvents.ON_CONNECT)
     suspend fun onConnect(body: String) {
-        if (GameEngine.State.NO_LOGIN != engine.state) return
+        if (GameEngine.State.CONNECTING != engine.state) return
+        engine.state = GameEngine.State.NO_LOGIN
         val versionCommand = waitOnPackage<VersionCommand> {
             engine.send<VersionRequest> { version = ProtocolParser.getVersion() }
         }

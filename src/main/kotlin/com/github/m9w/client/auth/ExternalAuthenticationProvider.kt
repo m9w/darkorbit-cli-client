@@ -1,21 +1,12 @@
 package com.github.m9w.client.auth
 
-import com.github.m9w.feature.timePrefix
 import com.github.m9w.metaplugins.AuthenticationProvider
 import com.github.m9w.metaplugins.AuthenticationProvider.Companion.deserialize
 import com.github.m9w.metaplugins.AuthenticationProvider.Companion.serialize
-import com.github.m9w.util.Http
-import com.github.m9w.util.Http.Companion.asJson
 import com.google.gson.JsonObject
 
 class ExternalAuthenticationProvider(private val externalIdentifier: String) : AuthenticationProvider {
-    private val loginParams: JsonObject by lazy {
-        println("[$timePrefix] perform external login for $externalIdentifier")
-        Http(System.getenv("external_login_endpoint"), "POST")
-            .apply { System.getenv("external_auth_value")?.let { setRawHeaders("Authorization" to it) } }
-            .setParams("login" to externalIdentifier)
-            .connect.asJson<JsonObject>()
-    }
+    private val loginParams: JsonObject by lazy { ExternalAPI.getMapRevolution(externalIdentifier) }
 
     override val host get() = loginParams["host"]?.asString ?: throw RuntimeException("host is null")
     override val sessionID get() = loginParams["sessionID"]?.asString ?: throw RuntimeException("SessionID is null")
@@ -26,10 +17,6 @@ class ExternalAuthenticationProvider(private val externalIdentifier: String) : A
     override val serialized: String = serialize("External", externalIdentifier)
 
     companion object {
-        fun getAccounts(): List<String> = Http(System.getenv("external_accounts_endpoint"))
-                .apply { System.getenv("external_auth_value")?.let { setRawHeaders("Authorization" to it) } }
-                .connect.asJson<List<String>>()
-
         fun deserialize(data: String) = ExternalAuthenticationProvider(data.deserialize[0])
     }
 }

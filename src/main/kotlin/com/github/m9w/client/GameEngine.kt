@@ -11,6 +11,7 @@ import com.github.m9w.feature.waitMs
 import com.github.m9w.metaplugins.proxy.ProxyModule
 import com.github.m9w.context.optionalContext
 import com.github.m9w.feature.annotations.OnEvent
+import com.github.m9w.feature.timePrefix
 import com.github.m9w.protocol.Factory
 import java.awt.Color
 
@@ -55,10 +56,10 @@ class GameEngine {
                 onDisconnect = {
                     if (state != State.STOPPED && state != State.DISCONNECTED_TEMPORARY)
                         state = State.DISCONNECTED
-                    println("Disconnected by $it")
+                    println("[$timePrefix] Disconnected by $it")
                 },
             )
-            state = State.NO_LOGIN
+            scheduler.sendEvent(SystemEvents.ON_CONNECT, "", true)
         } catch (e: Exception) {
             e.printStackTrace()
             state = State.DISCONNECTED

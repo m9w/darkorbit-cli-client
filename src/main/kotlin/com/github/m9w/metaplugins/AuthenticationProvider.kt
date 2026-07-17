@@ -70,8 +70,8 @@ interface AuthenticationProvider : Classifier<AuthenticationProvider> {
 
         fun serialize(method: String, vararg args: Any): String = method.toBase64 + ":" + args.joinToString(":") { it.toString().toBase64 }.toBase64
 
-        val String.toBase64: String get() = Base64.Default.encode(toByteArray(StandardCharsets.UTF_8))
+        val String.toBase64: String get() = Base64.encode(toByteArray(StandardCharsets.UTF_8))
 
-        val String.deserialize get() = split(":").map { Base64.Default.decode(it).toString(StandardCharsets.UTF_8) }
+        val String.deserialize get() = split(":").map { Base64.decode(it).toString(StandardCharsets.UTF_8) }
     }
 }

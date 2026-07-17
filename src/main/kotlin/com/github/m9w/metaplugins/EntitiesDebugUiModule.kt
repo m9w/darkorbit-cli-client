@@ -5,9 +5,8 @@ import com.darkorbit.ShapeType
 import com.darkorbit.ShipInitializationCommand
 import com.github.m9w.feature.Scheduler
 import com.github.m9w.client.GameEngine
-import com.github.m9w.metaplugins.AuthenticationProvider
 import com.github.m9w.client.auth.ClientType
-import com.github.m9w.client.auth.ExternalAuthenticationProvider
+import com.github.m9w.client.auth.ExternalAPI
 import com.github.m9w.client.network.NetworkLayer
 import com.github.m9w.context.context
 import com.github.m9w.feature.annotations.OnPackage
@@ -30,18 +29,19 @@ import java.awt.*
 import java.awt.event.KeyEvent
 import java.awt.event.MouseAdapter
 import java.awt.event.MouseEvent
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import javax.swing.*
 
 class EntitiesDebugUiModule(private val block: (AuthenticationProvider, DynamicModule) -> Unit) : JPanel(), Runnable {
-    private val instances: MutableSet<InnerModule> = HashSet()
+    private val instances: MutableSet<InnerModule> = ConcurrentHashMap.newKeySet()
     private val instance: InnerModule? get() = instances.run { find { it.selected } ?: firstOrNull() }
     private val instanceSelector = JComboBox<InnerModule>()
     private var pointerEntity: EntityImpl? = null
     private var copy = HashSet<EntityImpl>()
     private var path = listOf<Pair<Int, Int>>()
     private val entityCanvas = JFrame("Entities canvas")
-    private val exec = Executors.newFixedThreadPool(10)
+    private val exec = Executors.newFixedThreadPool(1)
 
     override fun paintComponent(g: Graphics) {
         super.paintComponent(g)
@@ -229,7 +229,7 @@ class EntitiesDebugUiModule(private val block: (AuthenticationProvider, DynamicM
             buttonI("Set Traveling Mode for All") { instances.forEach { it.use { engine.state = GameEngine.State.TRAVELING } } }
             buttonI("Show / Hide entity canvas") { entityCanvas.isVisible = !entityCanvas.isVisible }
             buttonI("Login all External") {
-                ExternalAuthenticationProvider.getAccounts().forEach { account -> exec.submit {
+                ExternalAPI.getAccounts().forEach { account -> exec.submit {
                     runCatching { block(AuthenticationProvider.byLoginExternal(account).duplicateCheck, innerModule) }
                         .onFailure { println("Authorization fail for $account because ${it.message}") }
                 } }

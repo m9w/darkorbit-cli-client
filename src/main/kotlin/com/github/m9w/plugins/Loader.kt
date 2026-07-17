@@ -15,7 +15,9 @@ import com.github.m9w.plugins.dao.PluginDefinition
 import com.github.m9w.plugins.dao.handlers.OnEventHandler
 import com.github.m9w.plugins.dao.handlers.OnPackageHandler
 import com.github.m9w.plugins.dao.handlers.RepeatHandler
+import java.io.File
 import java.net.URLClassLoader
+import java.security.MessageDigest
 import kotlin.reflect.KClass
 import kotlin.reflect.KProperty
 import kotlin.reflect.full.allSupertypes
@@ -25,21 +27,29 @@ import kotlin.reflect.full.memberFunctions
 import kotlin.reflect.jvm.isAccessible
 import kotlin.reflect.jvm.javaField
 import kotlin.reflect.jvm.jvmErasure
-import kotlin.script.experimental.api.ScriptCompilationConfiguration
-import kotlin.script.experimental.api.ScriptDiagnostic
-import kotlin.script.experimental.api.ScriptEvaluationConfiguration
-import kotlin.script.experimental.api.compilerOptions
-import kotlin.script.experimental.api.onFailure
-import kotlin.script.experimental.api.valueOrNull
+import kotlin.script.experimental.api.*
+import kotlin.script.experimental.host.ScriptingHostConfiguration
 import kotlin.script.experimental.host.StringScriptSource
-import kotlin.script.experimental.jvm.baseClassLoader
-import kotlin.script.experimental.jvm.dependenciesFromClassloader
-import kotlin.script.experimental.jvm.jvm
-import kotlin.script.experimental.jvm.jvmTarget
+import kotlin.script.experimental.jvm.*
 import kotlin.script.experimental.jvmhost.BasicJvmScriptingHost
+import kotlin.script.experimental.jvmhost.CompiledScriptJarsCache
 
 object Loader {
-    val host = BasicJvmScriptingHost()
+    val cacheDir = File("cache").apply { mkdirs() }
+
+    val host = BasicJvmScriptingHost(ScriptingHostConfiguration {
+        jvm {
+            compilationCache(CompiledScriptJarsCache { script, _ ->
+                File(cacheDir, "plugin_${script.name}_${script.getMD5()}.jar").also { currentFile ->
+                    if (!currentFile.isFile) {
+                        cacheDir.listFiles { _, name -> name.startsWith("plugin_${script.name}_") && name.endsWith(".jar") }
+                            ?.filter { it != currentFile }
+                            ?.forEach { file -> file.delete() }
+                    }
+                }
+            })
+        }
+    })
 
     fun load(plugin: Plugin): PluginDefinition {
         val classLoader = URLClassLoader(arrayOf())
@@ -51,9 +61,9 @@ object Loader {
 
         val scriptCode = StringScriptSource(plugin.text, plugin.name)
 
-        val errorMessages = mutableListOf<ScriptDiagnostic>()
+        val errorMessages = mutableListOf<DiagnosticMarker>()
         val value = host.eval(scriptCode, compilationConfiguration, evaluationConfiguration)
-            .onFailure { errorMessages.addAll(it.reports.filter { it.location != null }) }
+            .onFailure { errorMessages.addAll(it.reports.filter { it.location != null }.map(::DiagnosticMarker)) }
             .valueOrNull()?.returnValue
 
         val rootClass = value?.scriptClass
@@ -65,7 +75,7 @@ object Loader {
         return PluginDefinition(classLoader, rootClass, rootInstance, errorMessages, rootInstance != null, modules)
     }
 
-    fun dynamicModuleBuilder(moduleClass: KClass<*>, errorMessages: MutableList<ScriptDiagnostic> = mutableListOf(), block: (()->Any)? = null): DynamicModule? {
+    fun dynamicModuleBuilder(moduleClass: KClass<*>, errorMessages: MutableList<DiagnosticMarker> = mutableListOf(), block: (()->Any)? = null): DynamicModule? {
         val abstraction = moduleClass.allSupertypes.find { it.classifier == Classifier::class }?.arguments[0]?.type?.classifier as? KClass<*> ?: moduleClass
 
         val dependencies = moduleClass.declaredMemberProperties
@@ -82,17 +92,17 @@ object Loader {
         val func = moduleClass.memberFunctions
         val onPackageHandlers = func.mapNotNull { method -> method.annotations.filterIsInstance<OnPackage>().firstOrNull()?.let {
             if (method.parameters.size != 2 || !ProtocolPacket::class.isSuperclassOf(method.parameters[1].type.classifier as KClass<*>))
-                errorMessages.add(ScriptDiagnostic(0, "Unexpected argument count in $method, @OnPackage handlers should have one parameter with packet type.", ScriptDiagnostic.Severity.WARNING)).let { null }
+                errorMessages.add(DiagnosticMarker(4, "Unexpected argument count in $method, @OnPackage handlers should have one parameter with packet type.", 0, 0, 0, 0)).let { null }
             else OnPackageHandler(method.apply { isAccessible = true }, method.parameters[1].type.jvmErasure)
         } }
         val repeatableHandlers = func.mapNotNull { method -> method.annotations.filterIsInstance<Repeat>().firstOrNull()?.let {
             if (method.parameters.size != 1)
-                errorMessages.add(ScriptDiagnostic(1, "Unexpected argument count in $method, @Repeat handlers shouldn't have parameters.", ScriptDiagnostic.Severity.WARNING)).let { null }
+                errorMessages.add(DiagnosticMarker(4, "Unexpected argument count in $method, @Repeat handlers shouldn't have parameters.", 0, 0, 0, 0)).let { null }
             else RepeatHandler(method.apply { isAccessible = true }, it.ms, it.noInitDelay)
         } }
         val onEventHandlers = func.mapNotNull { method -> method.annotations.filterIsInstance<OnEvent>().firstOrNull()?.let {
             if (method.parameters.size != 2 || method.parameters[1].type.classifier != String::class)
-                errorMessages.add(ScriptDiagnostic(2, "Unexpected argument count in $method, @OnEvent handlers should have one String parameter.", ScriptDiagnostic.Severity.WARNING)).let { null }
+                errorMessages.add(DiagnosticMarker(4, "Unexpected argument count in $method, @OnEvent handlers should have one String parameter.", 0, 0, 0, 0)).let { null }
             else OnEventHandler(method.apply { isAccessible = true }, it.event)
         } }
         if (abstraction == moduleClass && listOf<List<*>>(dependencies, optionalDependencies, configProps, accountProps, staticProps, onPackageHandlers, repeatableHandlers, onEventHandlers).all { it.isEmpty() }) return null
@@ -100,4 +110,10 @@ object Loader {
     }
 
     fun KProperty<*>.isDelegatedBy(delegateClass: KClass<*>) = javaField?.type?.let(delegateClass.java::isAssignableFrom) ?: false
+
+    private fun SourceCode.getMD5(): String {
+        val md = MessageDigest.getInstance("MD5")
+        val digest = md.digest(this.text.toByteArray(Charsets.UTF_8))
+        return digest.joinToString("") { String.format("%02x", it) }
+    }
 }

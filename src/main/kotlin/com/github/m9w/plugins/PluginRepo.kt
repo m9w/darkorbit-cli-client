@@ -31,7 +31,7 @@ object PluginRepo {
 
     val corePlugin: Plugin by lazy {
         Plugin("core", "", PluginType.CORE).apply {
-            val logs = mutableListOf<ScriptDiagnostic>()
+            val logs = mutableListOf<DiagnosticMarker>()
             val modules = coreClasses.mapNotNull { Loader.dynamicModuleBuilder(it, logs) }
             definition = PluginDefinition(Thread.currentThread().contextClassLoader, System::class, null, logs, true, modules)
         }

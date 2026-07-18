@@ -2,13 +2,16 @@ package com.github.m9w.metaplugins.proxy
 
 import com.github.m9w.feature.Classifier
 import java.lang.System.currentTimeMillis
+import java.util.concurrent.Callable
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
 abstract class ProxyPool : Classifier<ProxyPool>  {
     protected open val DEGRADATION_THRESHOLD: Int = 10
-    protected abstract val proxies: MutableMap<Proxy, Metadata>
+    protected val proxies: MutableMap<Proxy, Metadata> = ConcurrentHashMap()
     private val connections: MutableMap<String, AtomicInteger> = ConcurrentHashMap()
+    private val executor = Executors.newFixedThreadPool(32) { Thread(it, "ProxyPool").apply { isDaemon = true } }
 
     open fun getProxy(): Proxy {
         proxies.values.forEach {
@@ -54,6 +57,11 @@ abstract class ProxyPool : Classifier<ProxyPool>  {
     data class Metadata(val pool: ProxyPool, val ip: String, var degradationLevel: Int = 0, var decreaseAfter: Long = 0) {
         val connections: AtomicInteger = pool.connections.computeIfAbsent(ip) { AtomicInteger() }
     }
+
+    protected val List<Proxy>.resolvePublicIps: List<Pair<String, Proxy>>
+        get() = map { Callable { it.publicIp to it } }
+            .let { executor.invokeAll(it) }
+            .map { it.get() }
 
     protected class NoAvailableProxyException : RuntimeException()
 }

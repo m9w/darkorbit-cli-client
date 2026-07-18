@@ -40,7 +40,7 @@ class NetworkLayer(
 
     @Synchronized
     fun send(packageObject: ProtocolPacket) {
-        if (debug) println("<<$packageObject")
+        if (debugSend) println("<<$packageObject")
         val raw = ProtocolParser.serialize(packageObject)
         val buffer = if (!isFirst) pool.buffer(raw.size + 3)
         else { isFirst = false; pool.buffer(raw.size + 4).also { it.writeByte(0) } }
@@ -89,10 +89,10 @@ class NetworkLayer(
                 }
                 try {
                     val parsed = ProtocolParser.deserialize(buf) ?: throw RuntimeException("Parsed object is null")
-                    if (debug) println(">>$parsed")
+                    if (debugReceive) println(">>$parsed")
                     handle(parsed)
                 } catch (e: Throwable) {
-                    if (debug) {
+                    if (debugReceive) {
                         buf.resetReaderIndex()
                         println("!>Protocol parser cannot parse sequence (${buf.readableBytes()}) ${ByteBufUtil.hexDump(buf).uppercase()} by reason ${e.message}")
                     }
@@ -126,7 +126,8 @@ class NetworkLayer(
     private fun Result<*>.closeOnFail(block: () -> Unit = {}) = onFailure { block(); close("[ERROR] " + it.message) }
 
     companion object {
-        var debug = false
+        var debugSend = false
+        var debugReceive = false
         private val pool = PooledByteBufAllocator(true)
         val metric: PooledByteBufAllocatorMetric = pool.metric()
         val directUsage: Long get() = metric.usedDirectMemory()

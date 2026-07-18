@@ -3,6 +3,8 @@ package com.github.m9w.game
 import com.darkorbit.AttributeShipSpeedUpdateCommand
 import com.darkorbit.MoveCommand
 import com.darkorbit.ProtocolPacket
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.math.sqrt
 typealias Point = Pair<Int, Int>
 
@@ -63,6 +65,15 @@ open class PositionImpl(private var startX: Int, private var startY: Int) {
     companion object {
         val Point.x get() = first
         val Point.y get() = second
+        fun Point.fizzySquare(n: Int): Point = (-n/2..n/2).let {x + it.random() to y + it.random() }
+
+        fun Point.fizzyRound(n: Int): Point {
+            val maxRadius = n / 2.0 * sqrt(Math.random())
+            val angle = Math.random() * 2 * Math.PI
+            val dx = maxRadius * cos(angle)
+            val dy = maxRadius * sin(angle)
+            return Point(x + dx.toInt(), y + dy.toInt())
+        }
 
         fun Point.distanceTo(loc: Point): Double {
             val ox = loc.x - x

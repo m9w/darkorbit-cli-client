@@ -45,7 +45,7 @@ class GameEngine {
     }
 
     @OnEvent(SystemEvents.ON_STATE_CHANGED)
-    private fun connect(body: String) {
+    private fun connect() {
         if (state != State.NOT_CONNECTED) return
         if (network?.isAlive() == true) return
         try {

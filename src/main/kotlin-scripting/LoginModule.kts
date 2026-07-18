@@ -6,6 +6,7 @@ import com.github.m9w.feature.Scheduler
 import com.github.m9w.feature.annotations.OnEvent
 import com.github.m9w.feature.annotations.OnPackage
 import com.github.m9w.feature.annotations.SystemEvents
+import com.github.m9w.feature.timePrefix
 import com.github.m9w.feature.waitMs
 import com.github.m9w.feature.waitOnPackage
 import com.github.m9w.metaplugins.AuthenticationProvider
@@ -22,7 +23,7 @@ class LoginModule {
     private val proxy: ProxyModule? by optionalContext
 
     @OnEvent(SystemEvents.ON_CONNECT)
-    suspend fun onConnect(body: String) {
+    suspend fun onConnect() {
         if (GameEngine.State.CONNECTING != engine.state) return
         engine.state = GameEngine.State.NO_LOGIN
         val versionCommand = waitOnPackage<VersionCommand> {
@@ -32,6 +33,8 @@ class LoginModule {
             val status = try {
                 gameLogin()
             } catch (e: InterruptedIOException) {
+                if (GameEngine.State.CONNECTING != engine.state && engine.network?.isAlive() == true) return
+                println("[$timePrefix] [${authentication.userID}] Login response = Timeout")
                 proxy?.degradationReport()
                 engine.reconnect(5000, false)
             }
@@ -48,7 +51,7 @@ class LoginModule {
     private suspend fun gameLogin(delayBefore: Long = 0): LoginResponseStatus {
         scheduler.cancelWaitMs("LoginModule_gameLogin")
         delayBefore.takeIf { it > 0 }?.let { waitMs(it, "LoginModule_gameLogin") }
-        val loginResponse = waitOnPackage<LoginResponse>(timeout = 10000) {
+        val loginResponse = waitOnPackage<LoginResponse>(timeout = 15000) {
             engine.send<LoginRequest> {
                 userID = authentication.userID
                 sessionID = authentication.sessionID
@@ -57,6 +60,7 @@ class LoginModule {
             }
         }
         unsuccessfulLoginCount++
+        if (loginResponse.status != LoginResponseStatus.Success) println("[$timePrefix] [${authentication.userID}] Login response = ${loginResponse.status}")
         when (loginResponse.status) {
             LoginResponseStatus.Success -> unsuccessfulLoginCount = 0
             LoginResponseStatus.ShipIsDestroyed -> engine.state = GameEngine.State.DESTROYED
@@ -82,7 +86,7 @@ class LoginModule {
     }
 
     @OnEvent(SystemEvents.ON_STATE_CHANGED)
-    private suspend fun onDisconnect(body: String) {
+    private suspend fun onDisconnect() {
         if (engine.state != GameEngine.State.DISCONNECTED) return
         if (unsuccessfulLoginCount in 5..10) {
             println("Unsuccessful attempts > 5, wait 10 sec to next connect")

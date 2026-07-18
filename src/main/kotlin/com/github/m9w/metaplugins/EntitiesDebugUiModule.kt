@@ -215,14 +215,20 @@ class EntitiesDebugUiModule(private val block: (AuthenticationProvider, DynamicM
                 instances.remove(this)
                 instanceSelector.removeItem(this)
             } } })
-            button("Toggle network debug") { NetworkLayer.debug = !NetworkLayer.debug }
-            button("Toggle config") { entities.hero.shipConfig = when (entities.hero.shipConfig) { 1 -> 2; 2 -> 1; else -> 1 } }
-            button("Toggle config for All") { instances.forEach { it.use { entities.hero.shipConfig = when (entities.hero.shipConfig) { 1 -> 2; 2 -> 1; else -> 1 } } } }
+
+            button("Set config 1") { entities.hero.shipConfig = 1 }
+            button("Set config 2") { entities.hero.shipConfig = 2 }
+            button("Set config 1 for All") { instances.forEach { it.use { entities.hero.shipConfig = 1 } } }
+            button("Set config 2 for All") { instances.forEach { it.use { entities.hero.shipConfig = 2 } } }
             button("Toggle PET") { entities.hero.pet?.deactivate() ?: entities.hero.enablePet() }
+            button("Set init IDLE Mode") { engine.initState = GameEngine.State.IDLE }
+            button("Set init Normal Mode") { engine.initState = GameEngine.State.NORMAL }
             button("Set IDLE Mode") { engine.state = GameEngine.State.IDLE }
             button("Set Normal Mode") { engine.state = GameEngine.State.NORMAL }
             button("Set Escaping Mode") { engine.state = GameEngine.State.ESCAPING }
             button("Set Traveling Mode") { engine.state = GameEngine.State.TRAVELING }
+            button("Set init IDLE Mode for All") { instances.forEach { it.use { engine.initState = GameEngine.State.IDLE } } }
+            button("Set init Normal Mode for All") { instances.forEach { it.use { engine.initState = GameEngine.State.NORMAL } } }
             button("Set IDLE Mode for All") { instances.forEach { it.use { engine.state = GameEngine.State.IDLE } } }
             button("Set Normal Mode for All") { instances.forEach { it.use { engine.state = GameEngine.State.NORMAL } } }
             buttonI("Set Escaping Mode for All") { instances.forEach { it.use { engine.state = GameEngine.State.ESCAPING } } }
@@ -234,6 +240,8 @@ class EntitiesDebugUiModule(private val block: (AuthenticationProvider, DynamicM
                         .onFailure { println("Authorization fail for $account because ${it.message}") }
                 } }
             }
+            button("Toggle network debug send") { NetworkLayer.debugSend = !NetworkLayer.debugSend }
+            button("Toggle network debug") { NetworkLayer.debugReceive = !NetworkLayer.debugReceive }
             panel.add(Box.createRigidArea(Dimension(0, 12000)))
             frame.contentPane = panel
             frame.isVisible = true

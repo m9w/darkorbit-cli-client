@@ -17,7 +17,6 @@ import java.nio.channels.CancelledKeyException
 import java.util.*
 import kotlin.math.hypot
 
-@Suppress("unused")
 class MoveModule {
     private val scheduler: Scheduler by context
     private val gameEngine: GameEngine by context
@@ -83,7 +82,7 @@ class MoveModule {
     }
 
     @OnEvent("MoveModule_delay")
-    private suspend fun onEvent(body: String) {
+    private suspend fun onEvent() {
         waitMs(100)
         scheduledPoint?.let { moveRequestDelay(it) }
         scheduledPoint = null

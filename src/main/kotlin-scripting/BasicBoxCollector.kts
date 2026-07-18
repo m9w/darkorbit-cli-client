@@ -14,7 +14,6 @@ import com.github.m9w.game.entities.HeroShip
 import io.ktor.util.date.getTimeMillis
 import java.util.concurrent.ConcurrentHashMap
 
-@Suppress("unused")
 class BasicBoxCollector {
     val targetNames by config(mutableSetOf("BONUS_BOX"))
 
@@ -99,11 +98,11 @@ class BasicBoxCollector {
     }
 }
 /** @m9w/darkorbit-cli-client
- * AyZC9t8pVFsxq0ElvuaTxxSqIOYzm648NlqfAR4AjL7Fwcjd7wGtJGL0JVpHdRKQYF6TniDkzNi1QhBFD4pmKOwcA0iIz65ioOjS
- * /x+9Oenymenrfpv+AhY1AoVVS8Wm09MJ2rgahrMxPBo4GaiP9hrAIMdue8sNNLb+4TppViYt++ecUlNA9hT1xW7rqxW4L0WRxc6g
- * /MTmjKV91AueQGxUKKJgcnIfhNQM7/UDsYBEXsP0S13Q8TA+0XBAR9SJt1TvHTgMuT/PCekovh74ah38qUQMeQeQH6UJhsnXLjdn
- * 26VCuVSXWI7JnLYQXHQ6x/BtVII/75JlXctDSYknuaTAyPmhXZPeNNzipFmKsAQr19SUC3OuGn9zmN8Rb2YO5J11ODOgaqOZbwMJ
- * Kz2gThSYmmvJkKIrsSAtJ3SeorGCBKHgn06gLjZnAYAkIoGDkYHJUkn6bmyB3RUg6PcKB1WEiA3H3K8wPXMzT8LQVwsT9++33X7H
- * BpXbcowXgPJr1vp4x758M9d0KlYhwBuNBxS66m8v0h99I2u5aQv270xHtc3toNnG8eJo93gGeuc6riDcEtNcfN3R07DYapWyE40z
- * Ho1FkHkV2Bt9aSucVvifkpw7QvU14X3ZlnjvBQWSSNxUFNqMnUETq3Chkrzk72f8Bgu3dYZwcPYnKouF9Ds=
+ * ZFGrI0aeZ3Bu4f+e6NZxveXge8F+4mxfYoKV5Wo4WgwNa6Ocu4nk5zYI8ZChLJ4zmtI7Altadp0oj+12kC20J2ZnC3RhVDKIzgz8
+ * AXYjURFhlAts7Gg4aqIWAvejYn69PftXfmGa5//4DHybeTmOI1ry9IVq8HeNbWaL8+8FOh2mIGG3ZqZiUOAfoIoi1DJlViH8o3Gm
+ * AkgX8uQX5sn+ASgFeiNcsAIbElMKErNyIvI7zDt89Ixy01Nj52cGwnPaMQmVL/9fTyLr5vDEqLzOdRyL/leX2RIhtOl0V+em0z0L
+ * ci42oS2hNEWE2kIc9SdGiRZzPIv7YYkAlHLZn3FDp58My2r7sRzw3bPjwFGAKa2Ez8lZlPT1bwFRParBoaTLt4yUjebMJBE4h0z6
+ * hVyVFPN3/eUkC4NTGMLAcYK84OvCaoVRZ8MS435pbAGTmi7tJ7shR3XI7tNBlUmQ1+v9hkSm64PbGjzTDehhJIuY4yudUEadhweG
+ * wyK/ZcRj05uzXYVh8AxRS3h8+TclvxuxRYRoe3icmsLOFiFRBZTJ45B9TowxwEyqaXDdeXeSIDUZtzHbCYqGHmnEiglTm2koOCsN
+ * oC4EWJIJvI2Mv80zPR1zzndxFFDDQKANs03BuJQoCtDlvzEB0wY5B/2PlovAW18nswU8uK38I4j3vyrqHJk=
  * */

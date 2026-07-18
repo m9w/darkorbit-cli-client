@@ -78,7 +78,7 @@ class PoiImpl(root: EntitiesModule, id: Long, poi: MapAddPOICommand) : EntityImp
             val sqrtDisc = sqrt(discriminant)
             val t1 = (-b - sqrtDisc) / (2 * a)
             val t2 = (-b + sqrtDisc) / (2 * a)
-            (t1 >= 0 && t1 <= 1) || (t2 >= 0 && t2 <= 1)
+            (t1 in 0.0..1.0) || (t2 in 0.0..1.0)
         } else {
             for (i in cords.indices) {
                 val a = cords[i]

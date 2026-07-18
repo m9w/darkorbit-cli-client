@@ -7,7 +7,7 @@ import java.util.Collections
 import kotlin.arrayOf
 import kotlin.reflect.KClass
 
-class ProtocolStruct() {
+class ProtocolStruct {
     private val gson: Gson = Gson()
     private val struct: MutableMap<Int, ProtocolClass> = HashMap()
     private val nameStruct: MutableMap<String, Int> = HashMap()
@@ -17,6 +17,7 @@ class ProtocolStruct() {
         load(ResourceUtil["darkorbit-protocol.json"])
     }
 
+    @Suppress("UNCHECKED_CAST")
     fun load(structJson: String) {
         struct.clear()
         nameStruct.clear()
@@ -42,6 +43,7 @@ class ProtocolStruct() {
             data.map { (k, v) -> ProtocolField(k, v) }.forEach { list.add(it) }
         }
 
+        @Suppress("UNCHECKED_CAST")
         fun <T : ProtocolPacket> getClass() : KClass<T> = Class.forName("com.darkorbit.$name").kotlin as KClass<T>
 
         operator fun get(name: String) = this.find { it.name == name }

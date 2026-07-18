@@ -56,13 +56,12 @@ class HeroPet(root: EntitiesModule, activation: PetHeroActivationCommand, mapMod
         selectedGear = packet.gearType.typeValue
     }
 
-    @Suppress("unused")
     private fun update(packet: PetGearResetCommand) {
         gears.clear()
     }
 
     private fun update(packet: PetGearAddCommand) {
-        gears.put(packet.gearType.typeValue, packet)
+        gears[packet.gearType.typeValue] = packet
     }
 
     private fun update(packet: PetGearRemoveCommand) {

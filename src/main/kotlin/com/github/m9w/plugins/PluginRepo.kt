@@ -16,7 +16,6 @@ import java.nio.file.Path
 import java.nio.file.Paths
 import java.util.stream.Stream
 import kotlin.io.path.*
-import kotlin.script.experimental.api.ScriptDiagnostic
 
 
 object PluginRepo {

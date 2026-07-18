@@ -11,8 +11,7 @@ object ProcessIdentifier {
         val pid = if (pidFile.isFile) pidFile.readText().toLong() else -1L
         val handler = ProcessHandle.of(pid)
         if (pid != -1L && handler.isPresent) {
-            val cfg = System.getProperty("pidManager", "interrupt")
-            when (cfg) {
+            when (val cfg = System.getProperty("pidManager", "interrupt")) {
                 "interrupt" -> {
                     println("Already exist another one application instance $pid")
                     println("Add JVM flag `-DpidManager=kill` for destroying previous application instance")

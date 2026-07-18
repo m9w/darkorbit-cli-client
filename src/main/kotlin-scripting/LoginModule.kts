@@ -13,7 +13,6 @@ import com.github.m9w.metaplugins.proxy.ProxyModule
 import com.github.m9w.protocol.ProtocolParser
 import java.io.InterruptedIOException
 
-@Suppress("unused")
 class LoginModule {
     private var unsuccessfulLoginCount = 0
 
@@ -108,11 +107,11 @@ class LoginModule {
     }
 }
 /** @m9w/darkorbit-cli-client
- * nnwt2FZ5QyukGwvn5IZkuLJHfDMF4gcq39w28YS9zjD77AChwBhimAeDndA/c9xaCBfNjVAmrxLgu6IIUM1wLExU+ph5ska92j65
- * h5qthnHiqryXooU7N6XnY5AAIfhYGoSqsY1hD22kI5dCj8Db+SjHXqkBhehATun5SoaX8nnXBW6rVntKzjsFf+1kDW5AFic7EehQ
- * xIm6FdX7IfcnsvpuPE/97GZ6RjVanNwIrEY+GVQygDYXSCWVdaQ7Sa8acUXUGaBmcCRW6fQdt/i3fmExNG7gzjNME+K13DmYjlgR
- * 8XRMy1+UPtnC6LR+ynNLrF6SXg+mT4YYSA8w+gRAeae8lCmKWjt1+2yyhRHaw48XE4c6xbl8GCuySh05yW+PbSdSwK+LaUtT+R1t
- * MjAej5cBebu34fKEnYLE8+4Xk3JHln2yIs4f59TPSI/zNqG/xgWEHGE1k6JQPRHDoU4XIhBcvTVfJhtYG2zYh0V1jXycOZDKPxds
- * 2XaJGy3c2ilLXkG3RXlMmPehbYPr0RKqPo2EiGuk4ezNjWgFXu+9XcOBgapA/KVC2BpmEl776vj94kgPaIGDVesgeCnHJMP5mDg1
- * YkNswx+0Q0UJWzG+VhiEVP4e0AeFf+7lt2IDTF0Wr5PEdxwyDxdEMDH6+kCt0pzUW44jYdAJ73ktdS0qji4=
+ * QGDHloTlLO5wXQe4Plstfyzt4CT5rteNt2+2LpIzzsHZOweaS4AofctTDbL5a/2HkZcblEhvVplgedKjpYv5jBSeet3x3jCYctg1
+ * IMRiwpNMBZoDhh88YPNMNMZkv4+FQDfDhxfe9u4fM+gVuP0n33anQvJ5IHq59FM0Rufk2O3Dp10NVLFC4PYlkDISiNxCmsBoCyAn
+ * aNkfrgvXpFMg28glZMPRwOCqSNlYWSQD9vK/TU0E9CllyP4815lONRrixmo+orkfioRLkpE+M9PB2d8mslXYxlBp4BM8Ma1f1bWQ
+ * Jcks6r+aS0r58hiMiN3EHfw1mDlhKTRqgmoRm7M01gqDHhvlc+31GDngCIcD27m9qn5e2RLyRB3aoqgWCB1jJVrCPjAXVBvVmL8W
+ * bLcBJbcMX+PPczB6NY5s/FA8zloHs6E07v0QkrPA6NdzjYvt5yTRtq600uqyTdKsJsyX99ZYFL7MkSmdNnfX0VzJncu/z3H2BLar
+ * pIzPvTeeq7kvMHKsYlFvFA5HKK3C4upz2pnN4oEWZb5JWxMknHfr3w1iQkUdgKMPN6tj7D0VDxFeBrb4IpxUlbsF+xvkjOa0ekXv
+ * LM8f2pmGeD3Szh6dtDjafqmkN941awD1P59o4tuTruEMhFgTGamg8ae+V5IozS6eutBBeZINWEz/yInfmJ8=
  * */

@@ -45,7 +45,7 @@ class Http(private val baseUrl: String, val method: String = "GET", private val 
      * Equivalent to [HttpURLConnection.setRequestProperty]
      */
     fun setHeaders(vararg headers: Pair<String, String>): Http {
-        headers.forEach { (key, value) -> this.headers.put(encode(key), encode(value)) }
+        headers.forEach { (key, value) -> this.headers[encode(key)] = encode(value) }
         return this
     }
 
@@ -54,7 +54,7 @@ class Http(private val baseUrl: String, val method: String = "GET", private val 
      * Equivalent to [HttpURLConnection.setRequestProperty]
      */
     fun setRawHeaders(vararg rawHeaders: Pair<String, String>): Http {
-        rawHeaders.forEach { (key, value) -> headers.put(key, value) }
+        rawHeaders.forEach { (key, value) -> headers[key] = value }
         return this
     }
 
@@ -62,7 +62,7 @@ class Http(private val baseUrl: String, val method: String = "GET", private val 
 
     /**
      * Sets or overrides parameter for POST as body or for GET as
-     * additional query url only if current url doesn't contains '?' char.
+     * additional query url only if current url doesn't contain '?' char.
      * Is encoded via [java.net.URLEncoder.encode]
      */
     fun setParams(vararg params: Pair<Any, Any>): Http {
@@ -72,8 +72,8 @@ class Http(private val baseUrl: String, val method: String = "GET", private val 
 
     /**
      * Sets or overrides parameter for POST as body or for GET as
-     * additional query url only if current url doesn't contains '?' char.
-     * Be aware, this wont be encoded via [java.net.URLEncoder.encode]
+     * additional query url only if current url doesn't contain '?' char.
+     * Be aware, this won't be encoded via [java.net.URLEncoder.encode]
      */
     fun setRawParams(vararg rawParams: Pair<Any, Any>): Http {
         rawParams.forEach { (key, value) -> bodyHolder.setRawParam(key, value) }
@@ -184,7 +184,7 @@ class Http(private val baseUrl: String, val method: String = "GET", private val 
          * @param value of parameter.
          * @return current instance of ParamBuilder
          */
-        fun set(key: Any, value: Any): ParamBuilder = this.apply { params.put(encode(key), encode(value)) }
+        fun set(key: Any, value: Any): ParamBuilder = this.apply { params[encode(key)] = encode(value) }
 
         /**
          * Set or overwrite a parameter without URLEncoder.
@@ -193,7 +193,7 @@ class Http(private val baseUrl: String, val method: String = "GET", private val 
          * @param value of parameter.
          * @return current instance of ParamBuilder
          */
-        fun setRaw(key: Any?, value: Any?): ParamBuilder = this.apply { params.put(key, value) }
+        fun setRaw(key: Any?, value: Any?): ParamBuilder = this.apply { params[key] = value }
 
 
         /**
@@ -201,7 +201,7 @@ class Http(private val baseUrl: String, val method: String = "GET", private val 
          *
          * @return byte array
          */
-        val bytes: ByteArray? get() = toString().toByteArray(StandardCharsets.UTF_8)
+        val bytes: ByteArray get() = toString().toByteArray(StandardCharsets.UTF_8)
 
         /**
          * Creates a String of parameters from objects.
@@ -259,7 +259,7 @@ class Http(private val baseUrl: String, val method: String = "GET", private val 
          */
         private fun encode(value: Any): Any {
             if (value !is String) return value
-            return Companion.encode(value)
+            return encode(value)
         }
 
         /**

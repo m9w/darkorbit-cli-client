@@ -1,12 +1,21 @@
 package com.github.m9w.client.auth
 
+import com.github.m9w.client.GameEngine
 import com.github.m9w.feature.timePrefix
+import com.github.m9w.metaplugins.AuthenticationProvider
 import com.github.m9w.util.Http
 import com.github.m9w.util.Http.Companion.asJson
+import com.github.m9w.util.Http.Companion.content
 import com.github.m9w.util.isTimeout
+import com.google.gson.Gson
 import com.google.gson.JsonObject
+import java.util.Collections
+import java.util.WeakHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 object ExternalAPI {
+    private val gson = Gson()
     var endpoint: String = System.getenv("external_endpoint")
     var auth_value: String? = System.getenv("external_auth_value")
 
@@ -31,5 +40,25 @@ object ExternalAPI {
             .apply { auth_value?.let { setRawHeaders("Authorization" to it) } }
             .connect
             .asJson<List<String>>()
+    }
+
+    private val available = WeakHashMap<AuthenticationProvider, GameEngine>().let(Collections::synchronizedMap)
+
+    private fun notifyUsage() {
+        val keys = available.filter { it.value.network?.isAlive() == true }.map { it.key }
+        Http(endpoint, "POST")
+            .apply { auth_value?.let { setRawHeaders("Authorization" to it) } }
+            .setBody(gson.toJson(keys).toByteArray())
+            .connect.content
+    }
+
+    fun notify(module: AuthenticationProvider, gameEngine: GameEngine) {
+        available[module] = gameEngine
+    }
+
+    private val e = Executors.newSingleThreadScheduledExecutor { Thread(it, "ExternalAPI").apply { isDaemon = true } }
+
+    init {
+        e.scheduleWithFixedDelay(::notifyUsage, 60L, 60L, TimeUnit.SECONDS)
     }
 }

@@ -2,6 +2,7 @@ import com.github.m9w.client.GameEngine
 import com.github.m9w.metaplugins.AuthenticationProvider
 import com.github.m9w.metaplugins.AuthenticationProvider.Companion.deserialize
 import com.github.m9w.client.auth.ClientType
+import com.github.m9w.client.auth.ExternalAPI
 import com.github.m9w.client.auth.ExternalAuthenticationProvider
 import com.github.m9w.client.auth.LoginPasswordAuthenticationProvider
 import com.github.m9w.client.auth.ServerSidAuthenticationProvider
@@ -28,7 +29,7 @@ class AuthModule : AuthenticationProvider {
     private fun auth(credentials: String) {
         val (method, data) = credentials.deserialize
         downstreamProvider = when (method) {
-            "External" -> ExternalAuthenticationProvider.deserialize(data)
+            "External" -> ExternalAuthenticationProvider.deserialize(data).also { ExternalAPI.notify(this, gameEngine) }
             "LoginPassword" -> LoginPasswordAuthenticationProvider.deserialize(data)
             "ServerSid" -> ServerSidAuthenticationProvider.deserialize(data)
             "Static" -> StaticAuthenticationProvider.deserialize(data)

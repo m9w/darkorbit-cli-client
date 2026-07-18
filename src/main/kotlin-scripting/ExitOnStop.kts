@@ -11,7 +11,7 @@ class ExitOnStopModule {
 
     @OnEvent(SystemEvents.ON_STATE_CHANGED)
     fun onEvent(body: String) {
-        if (engine.state == GameEngine.State.STOPPED && engine.network.isAlive() && isTimeout(lastDisconnectRequest, sec = 25)) {
+        if (engine.state == GameEngine.State.STOPPED && engine.network?.isAlive() == true && isTimeout(lastDisconnectRequest, sec = 25)) {
             lastDisconnectRequest = System.currentTimeMillis()
             engine.send<UIButtonTriggerRequest>{ itemId = "logout" }
         }

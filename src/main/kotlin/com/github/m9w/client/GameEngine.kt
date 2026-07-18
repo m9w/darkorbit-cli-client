@@ -20,7 +20,7 @@ class GameEngine {
     private val scheduler: Scheduler by context
     private val proxy: ProxyModule? by optionalContext
     val userIdAndSid get() = authentication.run { "$userID|$sessionID" }
-    lateinit var network: NetworkLayer; private set
+    var network: NetworkLayer? = null; private set
     var initState: State by accountConfig(State.IDLE)
     var state: State by accountConfig(State.NO_AUTH, false) {
         onUpdate = { scheduler.sendEvent(SystemEvents.ON_STATE_CHANGED, it.name, false) }
@@ -47,7 +47,7 @@ class GameEngine {
     @OnEvent(SystemEvents.ON_STATE_CHANGED)
     private fun connect(body: String) {
         if (state != State.NOT_CONNECTED) return
-        if (::network.isInitialized && network.isAlive()) return
+        if (network?.isAlive() == true) return
         try {
             state = State.CONNECTING
             network = NetworkLayer(
@@ -68,13 +68,13 @@ class GameEngine {
 
     fun disconnectTemporary(reason: String) {
         state = State.DISCONNECTED_TEMPORARY
-        network.close(reason)
+        network?.close(reason)
     }
 
     fun stop(reason: String) {
         proxy?.releaseProxy()
         state = State.STOPPED
-        network.close(reason)
+        network?.close(reason)
     }
 
     suspend fun reconnect(reconnectInMs: Long = 0, keepProxy: Boolean = true) {
@@ -88,6 +88,6 @@ class GameEngine {
 
     inline fun <reified T : ProtocolPacket> send(noinline changes: T.() -> Unit) {
         val data = Factory.build(T::class).also { changes.invoke(it) }
-        network.send(data)
+        network?.send(data)
     }
 }

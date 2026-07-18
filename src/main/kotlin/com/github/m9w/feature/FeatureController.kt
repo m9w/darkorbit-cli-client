@@ -1,6 +1,8 @@
 package com.github.m9w.feature
 
 import com.github.m9w.feature.suspend.SuspendFlow
+import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.InterruptedIOException
 import kotlin.coroutines.*
 
@@ -34,15 +36,15 @@ object FeatureController {
     }
 
     private suspend fun <T> suspendWithInterrupt(reason: (FutureImpl<T>) -> SuspendFlow): T =
-        suspendCoroutine { it.getFuture().apply { interruptReason = reason.invoke(this) }.continuation = it }
+        suspendCancellableCoroutine { it.getFuture().apply { interruptReason = reason.invoke(this) }.continuation = it }
 
-    private fun <T> Continuation<T>.getFuture(): FutureImpl<T> = (this.context[FutureContext]?.future ?: error("No future in context")) as FutureImpl<T>
+    private fun <T> CancellableContinuation<T>.getFuture(): FutureImpl<T> = (this.context[FutureContext]?.future ?: error("No future in context")) as FutureImpl<T>
 
     private class FutureImpl<T>(val scheduler: Scheduler, block: suspend () -> T) : Future<T> {
         private var result: Result<T>? = null
         override val isDone: Boolean get() = result != null
         override val hasError: Boolean get() = result?.isFailure == true
-        var continuation: Continuation<T>? = null
+        var continuation: CancellableContinuation<T>? = null
         var interruptReason: SuspendFlow? = null
 
         init {

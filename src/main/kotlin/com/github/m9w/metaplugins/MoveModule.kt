@@ -60,13 +60,15 @@ class MoveModule {
         updatePosition = update
         onComplete = block
 
-        if (point.x == Int.MIN_VALUE && point.y == Int.MIN_VALUE) moveRequestDelay(entities.hero.position)
-        else if (point.x == Int.MAX_VALUE && point.y == Int.MAX_VALUE) moveTo((0..map.map.width).random() to (0..map.map.height).random(), block, update)
-        else {
-            startFrom = entities.hero.position
-            nextPoints.clear()
-            nextPoints.addAll(pathTracer.traceTo(point))
-            moveToNext()
+        when (point.x) {
+            Int.MIN_VALUE if point.y == Int.MIN_VALUE -> moveRequestDelay(entities.hero.position)
+            Int.MAX_VALUE if point.y == Int.MAX_VALUE -> moveTo(map.randomPoint, block, update)
+            else -> {
+                startFrom = entities.hero.position
+                nextPoints.clear()
+                nextPoints.addAll(pathTracer.traceTo(point))
+                moveToNext()
+            }
         }
     }
 

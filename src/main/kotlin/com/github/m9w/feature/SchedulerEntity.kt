@@ -5,11 +5,11 @@ import java.io.StringWriter
 
 abstract class SchedulerEntity(private val scheduler: Scheduler, private val isSuspend: Boolean) {
     var status: String = ""
-    fun run(suspendAction: suspend () -> Any?, plainAction: () -> Any?) {
+    fun run(suspendAction: (suspend () -> Any?)?, action: (() -> Any?)?) {
         if (isSuspend)
             FeatureController.runCoroutine(scheduler) {
                 status = try {
-                    suspendAction.invoke()?.toString() ?: ""
+                    suspendAction?.invoke()?.toString() ?: ""
                 } catch (e: Exception) {
                     e.printStackTrace()
                     StringWriter().let { e.printStackTrace(PrintWriter(it)) }.toString()
@@ -17,7 +17,7 @@ abstract class SchedulerEntity(private val scheduler: Scheduler, private val isS
             }
         else {
             status = try {
-                plainAction.invoke()?.toString() ?: ""
+                action?.invoke()?.toString() ?: ""
             } catch (e: Exception) {
                 e.printStackTrace()
                 StringWriter().let { e.printStackTrace(PrintWriter(it)) }.toString()

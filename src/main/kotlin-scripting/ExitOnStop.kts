@@ -10,7 +10,7 @@ class ExitOnStopModule {
     private var lastDisconnectRequest = 0L
 
     @OnEvent(SystemEvents.ON_STATE_CHANGED)
-    fun onEvent(body: String) {
+    fun onEvent() {
         if (engine.state == GameEngine.State.STOPPED && engine.network?.isAlive() == true && isTimeout(lastDisconnectRequest, sec = 25)) {
             lastDisconnectRequest = System.currentTimeMillis()
             engine.send<UIButtonTriggerRequest>{ itemId = "logout" }
@@ -18,11 +18,11 @@ class ExitOnStopModule {
     }
 }
 /** @m9w/darkorbit-cli-client
- * mzTrhMWvaFdkjZxMLFZuHj993n3XpZilvWVkMf1OGV9mT5re8dSpnELRN+2cO2gCx3+EPi7cZmj3tRdmZkKXi6AdLdZYbiBJpIjH
- * D8KeBnTaWmi2k40WiNJ0yQQfIMWhjPnNsDpHHV5XSMeLMJfSX0MTBNoUWEyvqqsSikN/s6QVUkgFJA3t1g3QInu3xSlhxTZrHYpo
- * 8dfKrDxs74sfntIstyUtXV1eKtOMO/GTRIXSjynW4y+/vKL70VcRv3ZokZTVLsax7IaPdWn5TkAhLbkZ/uf7nYoj5QX7uCbh0EEL
- * 3dHOg2APTqvrqAvF4cu9JgNpzuTNspPKyu+hF3kFCq0rz+7Wcl4vNVmcNnzgdO2zWWkiK5DGOvc7cXOPI/eX2ZpMzr0jP77KrRDB
- * C/qH78KQWGMjxdIGtMhLHizdSHiqzva2cqFDY18TDykriJIxD6hlOFI2GH5PzcecHFJjzdvS+uLci9WyO+Ie17Nbud5G/SBK/hAH
- * QWPxcGrMrH3KbqWOTnEf8WBD+0L0OWlpwdLsdDOvNtl1f3muHHBNwPWhKfFQjn8WFox5SIiNyHs5e//f4gUDOLo1RU4afHkDQRw6
- * +jqdqQ9AlhCIkzoxILUvCwiaRDiXHNciQjlLbBJj49RYMVqgIqaWlwAk5/YiOIVMc4lddiaoKYGBbA0uQtc=
+ * CPlEaXrDFuAKGom+ripk/vT/T6S8Bd9OIDqPfZxpuF0Rb3gAjkIAkImG0U1Ou0hPw+zHC6CPMp99cX1L3ZZz9nQtbPGqTtdoPY2k
+ * N12rQlpBykpMCU6J4CIvXYr5yQVIIzimrFH+H7lLlstaxX8f0nAus1GbJ6bBv6pOlDFrimr41y1KjDyAlqaZ2m13xK29clB0FLul
+ * Fm2fKHFlZ08f9j6pgy+iITOrtwjq1LC9ILdtP3HpByNcegZ/3OnCX0LEvwiHfPxwt9lGTAw6LoI4N5/YnvMsdoLtYy+kCCHJNEGt
+ * CAGkWz9wBNtY8xTFtcASgnHi2nazS9DgiI4S8qcCEjIXhTbbmFazMif7N6/VvUXOCONjaDZAff9SK1q2IGg8pDEsoNrj4psyHIPL
+ * RA5h1h5tkKDkGerP6yzu9YKBayjq/UOt54bPI2Hg6ivyfKjoYRrBIYnFjjTOYMCmhaUy3/N7D8L8QXyxw8ELWaSMFrYOZy1quiwD
+ * cZrJUAb+PtouQmLZx3qLHbH+6U4sEKdDLUUChjQDID6m8f2xhTH0sPZUiNUy44ATFuTF9YY1nWMXP3sD/1YDyKm/HqgzMQKQRXqw
+ * tPk+q1octeLgDu1g4UAZapG8SAqM2w1OPzVVisrH/csykVffS359g1ULY5zzb+x97KJRNMvD0LSJn+5XWNo=
  * */

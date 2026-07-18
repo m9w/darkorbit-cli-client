@@ -25,6 +25,7 @@ class Scheduler : Runnable, Closeable, Classifier<Scheduler> {
     private val eventHandlers: MutableMap<String, MutableSet<PendingFuture>> = HashMap()
     private val timerQueue = TreeMap<Long, MutableList<() -> Unit>>()
     private val timerCancellationKeys = HashMap<String, MutableList<((() -> Exception)?) -> Unit>>()
+    @Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
     private val lock = Object()
     private val hasEvents get() = !eventPacketQueue.isEmpty() || !eventQueue.isEmpty()
     private val engine: GameEngine by context
@@ -167,7 +168,9 @@ class Scheduler : Runnable, Closeable, Classifier<Scheduler> {
         override fun postAction() = schedule()
         override fun schedule() {
             schedule(if (noDelay) 0 else interval) {
-                run({ method.callSuspend(instance) }, { method.call(instance) })
+                val suspendAction = if (method.isSuspend) suspend { method.callSuspend(instance) } else null
+                val plainAction = if (!method.isSuspend) { -> method.call(instance) } else null
+                run(suspendAction, plainAction)
             }
             noDelay = false
         }
@@ -177,7 +180,15 @@ class Scheduler : Runnable, Closeable, Classifier<Scheduler> {
         init { method.isAccessible = true }
         override fun schedule() {
             val pf = PendingFuture(onSuccess = {
-                run({ method.callSuspend(instance, it) }, { method.call(instance, it) })
+                val suspendAction = if (method.isSuspend) {
+                    if (method.parameters.size == 1) suspend { method.callSuspend(instance) }
+                    else suspend { method.callSuspend(instance, it) }
+                } else null
+                val plainAction = if (!method.isSuspend) {
+                    if (method.parameters.size == 1) { -> method.call(instance) }
+                    else { -> method.call(instance, it) }
+                } else null
+                run(suspendAction, plainAction)
             }, persist = true)
             addHandler(packetType, pf)
         }

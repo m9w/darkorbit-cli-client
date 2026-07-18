@@ -52,6 +52,7 @@ object Loader {
     })
 
     fun load(plugin: Plugin): PluginDefinition {
+        val start = System.currentTimeMillis()
         val classLoader = URLClassLoader(arrayOf())
         val compilationConfiguration = ScriptCompilationConfiguration { jvm {
             dependenciesFromClassloader(wholeClasspath = true)
@@ -70,7 +71,7 @@ object Loader {
         val rootInstance = value?.scriptInstance
 
         val modules = rootClass?.nestedClasses?.mapNotNull { moduleClass -> dynamicModuleBuilder(moduleClass, errorMessages) } ?: listOf()
-        println("Loading ${plugin.name} :: ${value != null}")
+        println("Loading ${plugin.name}(${System.currentTimeMillis()-start}ms) :: ${value != null} ")
         if (value == null) errorMessages.forEach { println(it) }
         return PluginDefinition(classLoader, rootClass, rootInstance, errorMessages, rootInstance != null, modules)
     }
@@ -101,8 +102,8 @@ object Loader {
             else RepeatHandler(method.apply { isAccessible = true }, it.ms, it.noInitDelay)
         } }
         val onEventHandlers = func.mapNotNull { method -> method.annotations.filterIsInstance<OnEvent>().firstOrNull()?.let {
-            if (method.parameters.size != 2 || method.parameters[1].type.classifier != String::class)
-                errorMessages.add(DiagnosticMarker(4, "Unexpected argument count in $method, @OnEvent handlers should have one String parameter.", 0, 0, 0, 0)).let { null }
+            if (method.parameters.size != 1 && !(method.parameters.size == 2 && method.parameters[1].type.classifier == String::class))
+                errorMessages.add(DiagnosticMarker(4, "Unexpected argument count in $method, @OnEvent handlers should have one String parameter or one.", 0, 0, 0, 0)).let { null }
             else OnEventHandler(method.apply { isAccessible = true }, it.event)
         } }
         if (abstraction == moduleClass && listOf<List<*>>(dependencies, optionalDependencies, configProps, accountProps, staticProps, onPackageHandlers, repeatableHandlers, onEventHandlers).all { it.isEmpty() }) return null

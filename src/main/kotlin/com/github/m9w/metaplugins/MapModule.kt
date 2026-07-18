@@ -45,5 +45,7 @@ class MapModule {
         TODO()
     }
 
+    val randomPoint: Point = (1..<map.width).random() to (1..<map.height).random()
+
     fun getDisplayPoint(entity: EntityImpl): Point = frameRect.let { (start, end) -> entity.position.let { (x, y) -> ((start.x - x) / end.x.toDouble() * 1920).toInt().coerceIn(0, 1920) to (1080 - (start.y - y) / end.y.toDouble() * 1080).toInt().coerceIn(0, 1080) } }
 }

@@ -7,7 +7,6 @@ import com.github.m9w.util.Http
 import com.github.m9w.util.Http.Companion.asJson
 import com.github.m9w.util.Http.Companion.content
 import com.github.m9w.util.isTimeout
-import com.google.gson.Gson
 import com.google.gson.JsonObject
 import java.util.Collections
 import java.util.WeakHashMap
@@ -15,7 +14,6 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 object ExternalAPI {
-    private val gson = Gson()
     var endpoint: String = System.getenv("external_endpoint")
     var auth_value: String? = System.getenv("external_auth_value")
 
@@ -45,11 +43,18 @@ object ExternalAPI {
     private val available = WeakHashMap<AuthenticationProvider, GameEngine>().let(Collections::synchronizedMap)
 
     private fun notifyUsage() {
-        val keys = available.filter { it.value.network?.isAlive() == true }.map { it.key }
-        Http(endpoint, "POST")
-            .apply { auth_value?.let { setRawHeaders("Authorization" to it) } }
-            .setBody(gson.toJson(keys).toByteArray())
-            .connect.content
+        runCatching {
+            val keys = available.filter { it.value.network?.isAlive() == true }
+                .mapNotNull { it.key as? ExternalAuthenticationProvider }
+                .map {it.externalIdentifier}
+                .distinct()
+            if (keys.isEmpty()) return@runCatching null
+            val content = Http(endpoint, "PATCH")
+                .apply { auth_value?.let { setRawHeaders("Authorization" to it) } }
+                .setJsonBody(keys)
+                .connect.content
+            if (content != "OK") println("[$timePrefix] Notify error: $content")
+        }.onFailure { it.printStackTrace() }
     }
 
     fun notify(module: AuthenticationProvider, gameEngine: GameEngine) {

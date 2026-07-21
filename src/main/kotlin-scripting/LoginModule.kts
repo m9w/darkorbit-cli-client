@@ -34,9 +34,8 @@ class LoginModule {
                 gameLogin()
             } catch (e: InterruptedIOException) {
                 if (GameEngine.State.CONNECTING != engine.state && engine.network?.isAlive() == true) return
-                println("[$timePrefix] [${authentication.userID}] Login response = Timeout")
                 proxy?.degradationReport()
-                engine.reconnect(5000, false)
+                engine.reconnect("[LoginResponse] Timeout", 5000, false)
             }
             if (unsuccessfulLoginCount > 0) println("Connection error: $status")
         } else {
@@ -68,9 +67,9 @@ class LoginModule {
             LoginResponseStatus.ShuttingDown,
             LoginResponseStatus.WrongServer,
             LoginResponseStatus.PlayerIsLoggedOut,
-            LoginResponseStatus.InvalidSessionId -> engine.reconnect()
+            LoginResponseStatus.InvalidSessionId -> engine.reconnect("[LoginResponse] InvalidSessionId")
             LoginResponseStatus.InvalidData -> return gameLogin(1000)
-            LoginResponseStatus.IPRestricted -> { proxy?.ipRestricted(); engine.reconnect(keepProxy = false) }
+            LoginResponseStatus.IPRestricted -> { proxy?.ipRestricted(); engine.reconnect("[LoginResponse] IPRestricted", keepProxy = false) }
             LoginResponseStatus.WrongInstanceId -> engine.stop("WrongInstanceId")
         }
         return loginResponse.status
@@ -88,13 +87,14 @@ class LoginModule {
     @OnEvent(SystemEvents.ON_STATE_CHANGED)
     private suspend fun onDisconnect() {
         if (engine.state != GameEngine.State.DISCONNECTED) return
+        if (unsuccessfulLoginCount > 0) proxy?.degradationReport()
         if (unsuccessfulLoginCount in 5..10) {
             println("Unsuccessful attempts > 5, wait 10 sec to next connect")
             waitMs(10000)
         } else if (unsuccessfulLoginCount > 10) {
             println("Unsuccessful attempts > 10, wait 60 sec to next connect")
             waitMs(60000)
-        }
+        } else waitMs(1000)
         engine.state = GameEngine.State.NOT_CONNECTED
     }
 
@@ -107,15 +107,15 @@ class LoginModule {
     suspend fun onRelogin(l: ReloginCommand) {
         authentication.mapId = l.mapID
         engine.send<ChannelCloseRequest> { close = true }
-        engine.reconnect(l.delayInMillis.toLong())
+        engine.reconnect("[ReloginCommand] Received relogin command", l.delayInMillis.toLong())
     }
 }
 /** @m9w/darkorbit-cli-client
- * QGDHloTlLO5wXQe4Plstfyzt4CT5rteNt2+2LpIzzsHZOweaS4AofctTDbL5a/2HkZcblEhvVplgedKjpYv5jBSeet3x3jCYctg1
- * IMRiwpNMBZoDhh88YPNMNMZkv4+FQDfDhxfe9u4fM+gVuP0n33anQvJ5IHq59FM0Rufk2O3Dp10NVLFC4PYlkDISiNxCmsBoCyAn
- * aNkfrgvXpFMg28glZMPRwOCqSNlYWSQD9vK/TU0E9CllyP4815lONRrixmo+orkfioRLkpE+M9PB2d8mslXYxlBp4BM8Ma1f1bWQ
- * Jcks6r+aS0r58hiMiN3EHfw1mDlhKTRqgmoRm7M01gqDHhvlc+31GDngCIcD27m9qn5e2RLyRB3aoqgWCB1jJVrCPjAXVBvVmL8W
- * bLcBJbcMX+PPczB6NY5s/FA8zloHs6E07v0QkrPA6NdzjYvt5yTRtq600uqyTdKsJsyX99ZYFL7MkSmdNnfX0VzJncu/z3H2BLar
- * pIzPvTeeq7kvMHKsYlFvFA5HKK3C4upz2pnN4oEWZb5JWxMknHfr3w1iQkUdgKMPN6tj7D0VDxFeBrb4IpxUlbsF+xvkjOa0ekXv
- * LM8f2pmGeD3Szh6dtDjafqmkN941awD1P59o4tuTruEMhFgTGamg8ae+V5IozS6eutBBeZINWEz/yInfmJ8=
+ * WGPSakgnD5OhMjJTFgcoADhOMIMFqNIXeEnmwCF8FngXTY79w/PeTa/muToMh6/P/fbfJzm9mk2Sq+hlP80kM8/DFlJWK8kp8tQk
+ * Oj037ZmHJJC1+ub6pFq478LtVR16VhiNUDyrSzTO+P6CJJ0usdohs0O1M0l9+XG46jviT3qVKRA1Y+RZIJirR3vrbJuUpeg6duW2
+ * LyCXTVL1Cps9e48rqBrMjvc31sQCn+GSFFX05KtMyip/AWvvy+U2mT1CiWacmQSNf8LCkEXsxqqW6Gw1Zu9pzeP4wsRRTNNRbw3X
+ * H/QbG03uLjeBJImNxsTTU6//rDOg+p31HSr2Geg0UuGysXJc0EuWV1JJnFn6D9sq0PF7qkbwMcfmUFNsQ5xcBn7ScUMvLHZwpcCj
+ * oe0o4mXqC4QlpqChFJEHrFUhZQ5P1/i7sj/692fj/jC9YMeShHtuWJ94YjzjaI1mfXuXW9AAN8ev1fLzLQQrSg5atyE5jre/nSmB
+ * qoZFvFda4+4tLBJA8KRke5wsBtUB4wSOiHwlVAcMaqfZ2iQjVykz2BWj1nSvimDXecDDTyjKJHkxU/GC+qBNeaqZFZw7K3NorMWe
+ * ef8nGTQj+ptUHa9ddeZ4CWysr6/4aO/XRW7RbGDZhetL6IasaDPiRtyNFKjiqh5qGKzN9E07/SqnrCTpknY=
  * */

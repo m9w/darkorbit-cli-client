@@ -40,7 +40,7 @@ class Context {
             val removed = ctx.get()?.let { context -> newContext.mapNotNull { newItem -> context.put(newItem.module.abstraction, newItem) } }?.toSet() ?: emptySet()
             newContext.map { it.instance }.filterIsInstance<ContextEvents>().forEach { it.addedToContext(newContext::forEach) }
             removed.map { it.instance }.filterIsInstance<ContextEvents>().forEach { it.removedFromContext(removed::forEach) }
-            return removed
+            return removed.also { it.mapNotNull { it.instance as? Closeable }.onEach { runCatching { it.close() }.onFailure { it.printStackTrace() } } }
         }
 
         fun <T> Thread.enterToContext(block: () -> T): T {
@@ -54,6 +54,7 @@ class Context {
         inline fun <reified T : Any> get(): T = findInContext(T::class).instance as T
 
         override fun close() {
+            ctx.get().mapNotNull { it.value.instance as? Closeable }.forEach { runCatching { it.close() }.onFailure { it.printStackTrace() } }
             ctx.remove()
             ctxNav.remove(Thread.currentThread())
         }

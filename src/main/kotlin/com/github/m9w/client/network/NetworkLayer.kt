@@ -47,7 +47,7 @@ class NetworkLayer(
         try {
             client.write(buffer.writeMedium(raw.size).writeBytes(raw).nioBuffer()).get()
         } catch (e: Throwable) {
-            close("ERROR " + e.message)
+            close("ERROR $e")
         } finally {
             buffer.release()
         }
@@ -70,7 +70,7 @@ class NetworkLayer(
             }
 
             override fun failed(e: Throwable, buf: ByteBuf) {
-                close("[ERROR] " + e.message)
+                close("ERROR $e")
             }
         })
     }
@@ -102,9 +102,9 @@ class NetworkLayer(
                 runCatching { onRead() }.closeOnFail()
             }
 
-            override fun failed(exc: Throwable, buf: ByteBuf) {
+            override fun failed(e: Throwable, buf: ByteBuf) {
                 buf.release()
-                close("[ERROR] " + exc.message)
+                close("ERROR $e")
             }
         })
     }

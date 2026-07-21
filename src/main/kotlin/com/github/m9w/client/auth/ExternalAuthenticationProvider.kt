@@ -5,7 +5,7 @@ import com.github.m9w.metaplugins.AuthenticationProvider.Companion.deserialize
 import com.github.m9w.metaplugins.AuthenticationProvider.Companion.serialize
 import com.google.gson.JsonObject
 
-class ExternalAuthenticationProvider(private val externalIdentifier: String) : AuthenticationProvider {
+class ExternalAuthenticationProvider(val externalIdentifier: String) : AuthenticationProvider {
     private val loginParams: JsonObject by lazy { ExternalAPI.getMapRevolution(externalIdentifier) }
 
     override val host get() = loginParams["host"]?.asString ?: throw RuntimeException("host is null")

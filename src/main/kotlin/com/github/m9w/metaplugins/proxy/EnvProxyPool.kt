@@ -4,7 +4,7 @@ object EnvProxyPool : ProxyPool() {
     private var isInit = false
 
     @Synchronized
-    override fun getProxy(): Proxy {
+    override fun getProxy(prefer: String): Proxy {
         if (!isInit) {
             (System.getenv("proxy_list") ?: "")
                 .split("[,;\\n\\t]".toRegex())
@@ -15,7 +15,7 @@ object EnvProxyPool : ProxyPool() {
                 .forEach { (_, proxy) -> addProxy(proxy) }
             isInit = true
         }
-        return super.getProxy()
+        return super.getProxy(prefer)
     }
 
     override fun toString(): String = proxies.toString()

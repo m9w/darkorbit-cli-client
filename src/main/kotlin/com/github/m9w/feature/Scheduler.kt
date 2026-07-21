@@ -118,25 +118,26 @@ class Scheduler : Runnable, Closeable, Classifier<Scheduler> {
     }
 
     override fun run() {
-        Context.add(modules)
-        modules.forEach { module -> module.scheduleHandlers() }
-        while (!isClosed) {
-            try {
-                while (hasEvents) performHandler()
-                val nextIteration = performTimer()
-                if (nextIteration > 0) {
-                    val delta = if (nextIteration > 10000) 5000
-                    else if (nextIteration > 100) nextIteration
-                    else nextIteration/2 + 5
-                    synchronized(lock) { lock.wait(delta) }
+        Context.use { ctx ->
+            ctx.add(modules)
+            modules.forEach { module -> module.scheduleHandlers() }
+            while (!isClosed) {
+                try {
+                    while (hasEvents) performHandler()
+                    val nextIteration = performTimer()
+                    if (nextIteration > 0) {
+                        val delta = if (nextIteration > 10000) 5000
+                        else if (nextIteration > 100) nextIteration
+                        else nextIteration/2 + 5
+                        synchronized(lock) { lock.wait(delta) }
+                    }
+                } catch (_: InterruptedException) {
+                } catch (e: Exception) {
+                    e.printStackTrace()
                 }
-            } catch (_: InterruptedException) {
-            } catch (e: Exception) {
-                e.printStackTrace()
             }
+            runCatching { engine.stop("Scheduler interrupted") }
         }
-        runCatching { engine.stop("Scheduler interrupted") }
-        Context.close()
     }
 
     fun schedule(delay: Long = 0, callback: () -> Unit) {

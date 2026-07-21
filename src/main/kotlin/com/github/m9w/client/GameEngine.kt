@@ -54,9 +54,11 @@ class GameEngine {
                 authentication.address, proxy,
                 handle = scheduler::sendEvent,
                 onDisconnect = {
-                    if (state != State.STOPPED && state != State.DISCONNECTED_TEMPORARY)
+                    if (state != State.STOPPED && state != State.DISCONNECTED_TEMPORARY && state != State.DISCONNECTED) {
+                        proxy?.degradationReport()
                         state = State.DISCONNECTED
-                    println("[$timePrefix] Disconnected by $it")
+                    }
+                    System.err.println("[$timePrefix] [${authentication.userID}] Disconnected. $it")
                 },
             )
             scheduler.sendEvent(SystemEvents.ON_CONNECT, "", true)
@@ -77,8 +79,8 @@ class GameEngine {
         network?.close(reason)
     }
 
-    suspend fun reconnect(reconnectInMs: Long = 0, keepProxy: Boolean = true) {
-        disconnectTemporary("reconnecting in $reconnectInMs ms")
+    suspend fun reconnect(reason: String, reconnectInMs: Long = 0, keepProxy: Boolean = true) {
+        disconnectTemporary("$reason :: reconnecting in $reconnectInMs ms")
         if (reconnectInMs > 0) {
             if (!keepProxy) proxy?.releaseProxy()
             waitMs(reconnectInMs)

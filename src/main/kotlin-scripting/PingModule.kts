@@ -4,7 +4,6 @@ import com.github.m9w.client.GameEngine
 import com.github.m9w.config.accountConfig
 import com.github.m9w.context.context
 import com.github.m9w.feature.annotations.Repeat
-import com.github.m9w.feature.timePrefix
 import com.github.m9w.feature.waitOnPackage
 
 class PingModule {
@@ -28,18 +27,17 @@ class PingModule {
         ping = if (pingList.isEmpty()) -1.0 else pingList.average().apply { pingList.clear() }
         if (gameEngine.state == GameEngine.State.STOPPED || gameEngine.state == GameEngine.State.DISCONNECTED_TEMPORARY) return
         if (ping != -1.0) return
-        println("[$timePrefix] Watchdog trigger reconnect - connection stuck")
-        gameEngine.reconnect(keepProxy = false)
+        gameEngine.reconnect("[Watchdog] Connection stuck", keepProxy = false)
     }
 
     override fun toString(): String = String.format("%.3f", ping)
 }
 /** @m9w/darkorbit-cli-client
- * ntFmcRRzUmNMEhGCVpJaaUja47rOXHdQxH8F41VyXScmKF0/IRoWdgzsohR3GIfBR6Mc2cW8EIjXami+hBxcfjYEHHSWV14jks1e
- * zazl2VUzXp4M3yjlsLk+KvSGLBodaaUVQHRxu+2YcM8OPpi0FhLWbIXcqbdyK0wQLOsIej4c3dE4/ZAV21Vzsc+vyb9gH9f08G+t
- * bKGu1mqZcADQV7rh1GFcn0dgRHZX22fzUxa8xWhXk3/a4aKwKqu+yqmq3H5SQNdf+Yk2upkpck4NL8sYhJH2HMO829nCqB1WHb/X
- * Y6kSwcFEb+vvkvRLlWjdN17QR//qmALWPj+qnbvNQhlRYGvOcr+Y2Jnf35wf3ZSXuw3/YextOVyGuLFS65QjU13iDXDn0SrjB813
- * 1eUXCARlBLYxNbqgL8Og8tWttx4YWZj9iXNQAFSfs+POilAGid94/gbu4GDB/LJ1C992onwqqzmglQ7lcwrFI5XCOPQGZ2UwTt7L
- * CS02H5XyWO36WhK68iiHOKk86FXXyULbsM3Dz9WioNaAILuYh8qlbL9fxyMPK8XZ3Tm47eo9TgSjbpMVZl5ppjcKH4x1Ey4kLbED
- * 5dBeEfjqPV9S/Ojl5SDeVae1wqq0UnODQV7kNfeoA0Zd8JU8/ATF1gXw3EtO7OeTWDVmvZYspii2i1gD55k=
+ * XbDdBj5VYSD9gCFaBbcQBf0pnR/7AIoZcUWW0G2mOyNROO6busjkLnP1m71P6tSm5gdyPEYTJIg+szOksjYa5ig9izZEYQ9qPooQ
+ * b79rxFlKGtWNIMWHH1cgIVoocs39QPI7YyUXUU58rKiMifnJOHRNJuJrYfo8v3ynIyy2TOn+8p8/oD/PdnSYmo5hT8Zm098S82t4
+ * 3mNe5Zl1ZFxXP2axqTVPHwVJWWGLSves/uhoLVyOtkHLeSLDHYJQ0B2hMbgtiAdiR/eY9IVRFXZsGNrGFW9iXH8IA9IpZe6TzMzU
+ * RtC3Sju5ocQsQesj1BFSQ/cWOxp8am4wg+3aCkaXWBIu02ddJjyboEybL4aAvnvdAUToWnW46SMcN9TYJM7uMmEVtO1eIeQm/8bQ
+ * S7Kh6WRnnj0KRqAoKiSs8Ay3a8bkmhqdhGy0NKwiTh2GPEu+rGE0eI0pu42l5jvcsa3AJMhFeROvaHdW4eSJ8JUp9BDn5K9kQPzu
+ * XLFa9icuGJWIUyEnskGJRuVMi7+g55mQkNwuLv1gKhcecYU5GzNHaP6Shxk8YT53cMfN/X5Ex0K++FAgmxinFkJIdJBE3aDFdtLR
+ * UBaJQ70ep/5BmkLLRWeSNhya2nDZhVW96F+F++lKB2Z7DzFpfiRwXwqP487MuXK/Ni4Q1ZeQ2yizhYtJFaA=
  * */

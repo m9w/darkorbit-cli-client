@@ -29,12 +29,13 @@ import java.awt.*
 import java.awt.event.KeyEvent
 import java.awt.event.MouseAdapter
 import java.awt.event.MouseEvent
-import java.util.concurrent.ConcurrentHashMap
+import java.util.Collections
+import java.util.WeakHashMap
 import java.util.concurrent.Executors
 import javax.swing.*
 
 class EntitiesDebugUiModule(private val block: (AuthenticationProvider, DynamicModule) -> Unit) : JPanel(), Runnable {
-    private val instances: MutableSet<InnerModule> = ConcurrentHashMap.newKeySet()
+    private val instances: MutableSet<InnerModule> = Collections.synchronizedSet(Collections.newSetFromMap(WeakHashMap()))
     private val instance: InnerModule? get() = instances.run { find { it.selected } ?: firstOrNull() }
     private val instanceSelector = JComboBox<InnerModule>()
     private var pointerEntity: EntityImpl? = null
@@ -82,7 +83,7 @@ class EntitiesDebugUiModule(private val block: (AuthenticationProvider, DynamicM
                 copy.add(entities.hero)
                 copy.addAll(entities.values.filter { !heroIds.contains(it.id) })
             } }
-        } catch (_: ConcurrentModificationException) { return }
+        } catch (_: Exception) { return }
 
         copy.filterIsInstance<PoiImpl>().forEach { g.drawPoi(it) }
         copy.filterIsInstance<JumpgateImpl>().forEach { g.drawGate(it) }

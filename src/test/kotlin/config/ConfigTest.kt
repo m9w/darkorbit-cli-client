@@ -6,6 +6,7 @@ import com.github.m9w.config.module.HashMapConfig
 import com.github.m9w.config.staticConfig
 import com.github.m9w.config.view.ProxyView.build
 import com.github.m9w.context.Context
+import com.github.m9w.plugins.DiagnosticMarker
 import com.github.m9w.plugins.Loader
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.AfterEach
@@ -19,7 +20,7 @@ import kotlin.test.assertTrue
 
 class ConfigTest {
     companion object {
-        private val logs = mutableListOf<ScriptDiagnostic>()
+        private val logs = mutableListOf<DiagnosticMarker>()
         private val config = Loader.dynamicModuleBuilder(Cfg::class, logs)?.newInstance ?: throw RuntimeException("Could not load config module")
         private val auth = Loader.dynamicModuleBuilder(Auth::class, logs)?.newInstance ?: throw RuntimeException("Could not load config module")
         private val configObj = config.instance as Cfg

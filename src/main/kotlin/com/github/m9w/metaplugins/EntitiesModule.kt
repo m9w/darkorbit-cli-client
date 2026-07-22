@@ -3,7 +3,9 @@ package com.github.m9w.metaplugins
 import com.darkorbit.*
 import com.github.m9w.context.context
 import com.github.m9w.client.GameEngine
+import com.github.m9w.feature.annotations.OnEvent
 import com.github.m9w.feature.annotations.OnPackage
+import com.github.m9w.feature.annotations.SystemEvents
 import com.github.m9w.game.entities.AssetImpl
 import com.github.m9w.game.entities.BoxImpl
 import com.github.m9w.game.entities.EntityImpl
@@ -153,6 +155,11 @@ class EntitiesModule(private val entities: MutableMap<Long, EntityImpl> = HashMa
     }
     @OnPackage
     private fun onCaptchaResolvedEvent(event: CaptchaResolvedCommand) = entities.remove("Captcha zone".id)
+
+    @OnEvent(SystemEvents.ON_DISCONNECT)
+    private fun onDisconnect() {
+        entities.clear()
+    }
 
     private val String.id get() = hashCode().toLong() - Int.MAX_VALUE.toLong()
     private fun <T : EntityImpl> getLong(id: Int): T? = this[id].let { it as? T }

@@ -1,6 +1,7 @@
 package com.github.m9w.client
 
 import com.darkorbit.ProtocolPacket
+import com.darkorbit.UIButtonTriggerRequest
 import com.github.m9w.feature.Scheduler
 import com.github.m9w.metaplugins.AuthenticationProvider
 import com.github.m9w.client.network.NetworkLayer
@@ -57,8 +58,9 @@ class GameEngine {
                     if (state != State.STOPPED && state != State.DISCONNECTED_TEMPORARY && state != State.DISCONNECTED) {
                         proxy?.degradationReport()
                         state = State.DISCONNECTED
-                    }
-                    System.err.println("[$timePrefix] [${authentication.userID}] Disconnected. $it")
+                        System.err.println("[$timePrefix] [${authentication.userID}] Disconnected. $it")
+                    } else println("[$timePrefix] [${authentication.userID}] Disconnected.")
+                    scheduler.sendEvent(SystemEvents.ON_DISCONNECT, "", true)
                 },
             )
             scheduler.sendEvent(SystemEvents.ON_CONNECT, "", true)
@@ -91,5 +93,10 @@ class GameEngine {
     inline fun <reified T : ProtocolPacket> send(noinline changes: T.() -> Unit) {
         val data = Factory.build(T::class).also { changes.invoke(it) }
         network?.send(data)
+    }
+
+    fun logout() {
+        state = State.STOPPED
+        send<UIButtonTriggerRequest>{ itemId = "logout" }
     }
 }

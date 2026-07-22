@@ -111,7 +111,7 @@ class EntitiesDebugUiModule(private val block: (AuthenticationProvider, DynamicM
     private fun Graphics.drawShip(ship: ShipImpl) = ship.windowPosition.let { pos ->
         if (ship.isMoving) color(Color.cyan) { line(pos, ship.destination.windowPosition) }
         if (ship.id == instance!!.use { entities.hero.id }) return
-        color(if (ship is HeroPet || ship is HeroShip) Color.white else if (ship.isSafe) Color.blue else Color.red) {
+        color(if (ship is HeroPet || ship is HeroShip) if (ship.isValid) Color.white else Color.gray else if (ship.isSafe) Color.blue else Color.red) {
             rect(pos, when(ship) { is HeroShip -> 5; is PetImpl -> 2; else -> 4 }, ship is HeroShip)
         }
     }
@@ -184,8 +184,6 @@ class EntitiesDebugUiModule(private val block: (AuthenticationProvider, DynamicM
         showControls()
     }
 
-    private val <T:Component> T.center: T get() = this.also { setAlignmentX(LEFT_ALIGNMENT) }
-
     private fun showControls() {
         instanceSelector.removeAllItems()
         instanceSelector.addActionListener { (instanceSelector.selectedItem as? InnerModule)?.selectContainer() }
@@ -193,58 +191,67 @@ class EntitiesDebugUiModule(private val block: (AuthenticationProvider, DynamicM
             val frame = JFrame("Controls")
             frame.pack()
             frame.setLocationRelativeTo(null)
-            frame.setSize(300, 550)
-            val panel = JPanel()
-            panel.setLayout(BoxLayout(panel, BoxLayout.Y_AXIS))
-            panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10))
-            fun JPanel.addWithPadding(comp: Component) = add(comp).let { add(Box.createRigidArea(Dimension(0, 5))) }
-            fun button(name: String, block: InnerModule.() -> Unit) = panel.addWithPadding(JButton(name).center.apply { addActionListener { instance?.use(block) } })
-            fun buttonI(name: String, block: () -> Unit) = panel.addWithPadding(JButton(name).center.apply { addActionListener { block() } })
-            val clientTypes = ClientType.entries.joinToString()
-            buttonI("Login + Password") { InputDialog(frame, "Client type($clientTypes)", "Login", "Password") {
-                block(AuthenticationProvider.byLoginPassword(this["Login"]!!, this["Password"]!!, ClientType.valueOf(this["Client type"]!!)).duplicateCheck, innerModule)
-            } }
-            buttonI("Server + SID") { InputDialog(frame, "Client type($clientTypes)", "Server", "SID") {
-                block(AuthenticationProvider.byServerSid(this["Server"]!!, this["SID"]!!, ClientType.valueOf(this["Client type"]!!)).duplicateCheck, innerModule)
-            } }
-            buttonI("External login") { InputDialog(frame, "Login") {
-                block(AuthenticationProvider.byLoginExternal(this["Login"]!!).duplicateCheck, innerModule)
-            } }
-            panel.addWithPadding(instanceSelector.center)
-            panel.addWithPadding(JButton("Disconnect selected").center.apply { addActionListener { (instanceSelector.selectedItem as? InnerModule)?.apply {
-                scheduler.close()
-                instances.remove(this)
-                instanceSelector.removeItem(this)
-            } } })
+            frame.setSize(300, 445)
 
-            button("Set config 1") { entities.hero.shipConfig = 1 }
-            button("Set config 2") { entities.hero.shipConfig = 2 }
-            button("Set config 1 for All") { instances.forEach { it.use { entities.hero.shipConfig = 1 } } }
-            button("Set config 2 for All") { instances.forEach { it.use { entities.hero.shipConfig = 2 } } }
-            button("Toggle PET") { entities.hero.pet?.deactivate() ?: entities.hero.enablePet() }
-            button("Set init IDLE Mode") { engine.initState = GameEngine.State.IDLE }
-            button("Set init Normal Mode") { engine.initState = GameEngine.State.NORMAL }
-            button("Set IDLE Mode") { engine.state = GameEngine.State.IDLE }
-            button("Set Normal Mode") { engine.state = GameEngine.State.NORMAL }
-            button("Set Escaping Mode") { engine.state = GameEngine.State.ESCAPING }
-            button("Set Traveling Mode") { engine.state = GameEngine.State.TRAVELING }
-            button("Set init IDLE Mode for All") { instances.forEach { it.use { engine.initState = GameEngine.State.IDLE } } }
-            button("Set init Normal Mode for All") { instances.forEach { it.use { engine.initState = GameEngine.State.NORMAL } } }
-            button("Set IDLE Mode for All") { instances.forEach { it.use { engine.state = GameEngine.State.IDLE } } }
-            button("Set Normal Mode for All") { instances.forEach { it.use { engine.state = GameEngine.State.NORMAL } } }
-            buttonI("Set Escaping Mode for All") { instances.forEach { it.use { engine.state = GameEngine.State.ESCAPING } } }
-            buttonI("Set Traveling Mode for All") { instances.forEach { it.use { engine.state = GameEngine.State.TRAVELING } } }
-            buttonI("Show / Hide entity canvas") { entityCanvas.isVisible = !entityCanvas.isVisible }
-            buttonI("Login all External") {
-                ExternalAPI.getAccounts().forEach { account -> exec.submit {
-                    runCatching { block(AuthenticationProvider.byLoginExternal(account).duplicateCheck, innerModule) }
-                        .onFailure { println("Authorization fail for $account because ${it.message}") }
-                } }
+            fun JPanel.line(vertical: Boolean = false, block: JPanel.() -> Unit) = add(JPanel().apply {
+                setLayout(BoxLayout(this, if(vertical) BoxLayout.Y_AXIS else BoxLayout.X_AXIS))
+                block()
+                setBorder(BorderFactory.createEmptyBorder(3, 10, 2, 5))
+            }).let { this@line }
+
+            fun JPanel.button(name: String, block: InnerModule.() -> Unit) = add(JButton(name).apply { addActionListener { instance?.use(block) } })
+            fun JPanel.buttonWithAll(name: String, block: InnerModule.() -> Unit) {
+                button(name, block)
+                button("for All") { instances.forEach { it.use { block() } } }
             }
-            button("Toggle network debug send") { NetworkLayer.debugSend = !NetworkLayer.debugSend }
-            button("Toggle network debug") { NetworkLayer.debugReceive = !NetworkLayer.debugReceive }
-            panel.add(Box.createRigidArea(Dimension(0, 12000)))
-            frame.contentPane = panel
+            val clientTypes = ClientType.entries.joinToString()
+
+            frame.contentPane = JPanel().line(true) {
+                line {
+                    button("LoginPass") { InputDialog(frame, "Client type($clientTypes)", "Login", "Password") {
+                        block(AuthenticationProvider.byLoginPassword(this["Login"]!!, this["Password"]!!, ClientType.valueOf(this["Client type"]!!)).duplicateCheck, innerModule)
+                    } }
+                    button("ServerSID") { InputDialog(frame, "Client type($clientTypes)", "Server", "SID") {
+                        block(AuthenticationProvider.byServerSid(this["Server"]!!, this["SID"]!!, ClientType.valueOf(this["Client type"]!!)).duplicateCheck, innerModule)
+                    } }
+                    button("External") { InputDialog(frame, "Login") {
+                        block(AuthenticationProvider.byLoginExternal(this["Login"]!!).duplicateCheck, innerModule)
+                    } }
+                }
+                add(instanceSelector)
+
+                line {
+                    button("Toggle PET") { entities.hero.pet?.deactivate() ?: entities.hero.enablePet() }
+                    add(JButton("Disconnect selected").apply { addActionListener { (instanceSelector.selectedItem as? InnerModule)?.apply {
+                        scheduler.close()
+                        instances.remove(this)
+                        instanceSelector.removeItem(this)
+                    } } })
+                }
+                line { buttonWithAll("Set config 1") { entities.hero.shipConfig = 1 } }
+                line { buttonWithAll("Set config 2") { entities.hero.shipConfig = 2 } }
+                line { buttonWithAll("Init IDLE Mode") { engine.initState = GameEngine.State.IDLE } }
+                line { buttonWithAll("Init Normal Mode") { engine.initState = GameEngine.State.NORMAL } }
+                line { buttonWithAll("IDLE Mode") { engine.state = GameEngine.State.IDLE } }
+                line { buttonWithAll("Normal Mode") { engine.state = GameEngine.State.NORMAL } }
+                line { buttonWithAll("Escaping Mode") { engine.state = GameEngine.State.ESCAPING } }
+                line { buttonWithAll("Traveling Mode") { engine.state = GameEngine.State.TRAVELING } }
+                line { buttonWithAll("Logout") { engine.logout() } }
+                line {
+                    button("Show/Hide canvas") { entityCanvas.isVisible = !entityCanvas.isVisible }
+                    button("All External") {
+                        ExternalAPI.getAccounts().forEach { account -> exec.submit {
+                            runCatching { block(AuthenticationProvider.byLoginExternal(account).duplicateCheck, innerModule) }
+                                .onFailure { println("Authorization failure for $account because ${it.message}") }
+                        } }
+                    }
+                }
+                line {
+                    button("Debug send") { NetworkLayer.debugSend = !NetworkLayer.debugSend }
+                    button("Debug recive") { NetworkLayer.debugReceive = !NetworkLayer.debugReceive }
+                }
+                add(Box.createRigidArea(Dimension(0, 12000)))
+            }
             frame.isVisible = true
         }
     }

@@ -61,4 +61,7 @@ open class ShipImpl(root: EntitiesModule, ship: ShipCreateCommand, protected val
             (if (typeId.isNotEmpty()) "Type $typeId\n" else "") +
             (if (specialNpcType.isNotEmpty()) "Special type $specialNpcType\n" else "") +
             (if (motherShip != null) "Mother ship ${motherShip?.name}\n" else "")
+
+    @Deprecated("Internal")
+    val isValid: Boolean get() = root.containsValue(this)
 }

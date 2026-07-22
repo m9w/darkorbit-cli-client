@@ -42,7 +42,7 @@ class EntitiesDebugUiModule(private val block: (AuthenticationProvider, DynamicM
     private var copy = HashSet<EntityImpl>()
     private var path = listOf<Pair<Int, Int>>()
     private val entityCanvas = JFrame("Entities canvas")
-    private val exec = Executors.newFixedThreadPool(1)
+    private val exec = Executors.newFixedThreadPool(1) { Thread(it, "UI async").apply { isDaemon = true } }
 
     override fun paintComponent(g: Graphics) {
         super.paintComponent(g)

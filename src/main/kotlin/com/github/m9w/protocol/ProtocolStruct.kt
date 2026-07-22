@@ -35,12 +35,12 @@ class ProtocolStruct {
     inner class ProtocolClass private constructor(private val type: String, data: Map<String, String>, private val list: MutableList<ProtocolField>) : List<ProtocolClass.ProtocolField> by Collections.unmodifiableList(list) {
         constructor (type: String, data: Map<String, String>) : this(type, data, ArrayList())
 
-        val name: String = type.split("#")[0]
+        val name: String = type.split("#")[0].intern()
         val id: Int = type.split("#")[1].toInt()
 
         init {
             struct[id] = this
-            data.map { (k, v) -> ProtocolField(k, v) }.forEach { list.add(it) }
+            data.map { (k, v) -> ProtocolField(k.intern(), v.intern()) }.forEach { list.add(it) }
         }
 
         @Suppress("UNCHECKED_CAST")

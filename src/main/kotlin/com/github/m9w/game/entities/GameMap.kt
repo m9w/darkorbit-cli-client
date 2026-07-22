@@ -241,7 +241,7 @@ enum class GameMap(val id: Int, exitType: Int? = null) {
 
         private fun load() = loadMapStruct().entries.associate {
             val scale = it.value["scaleFactor"]?.toDouble() ?: 1.0
-            it.key to MapData(it.value["name"] ?: "Unknown (${it.key})", (WIDTH * scale).toInt(), (HEIGHT * scale).toInt())
+            it.key to MapData(it.value["name"]?.intern() ?: "Unknown (${it.key})", (WIDTH * scale).toInt(), (HEIGHT * scale).toInt())
         }
 
         fun updateStruct() {

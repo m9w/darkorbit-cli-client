@@ -36,7 +36,7 @@ object ProtocolParser {
                 field.isEnum -> field.getEnum(readUnsignedShort())
                 field.isFloat -> readFloat()
                 field.isDouble -> readDouble()
-                field.isString -> readCharSequence(readUnsignedShort(), Charsets.UTF_8).toString()
+                field.isString -> readCharSequence(readUnsignedShort(), Charsets.UTF_8).toString().intern()
                 field.isInt -> when (field.intLength) {
                     8 -> readByte().rotateRight(field.intShift)
                     16 -> readShort().rotateRight(field.intShift)

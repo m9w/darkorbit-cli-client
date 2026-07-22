@@ -78,9 +78,11 @@ class BasicBoxCollector {
 
     private fun removeHash(hash: String) {
         targets.remove(hash)
-        val moving = entities.hero.isMoving
-        calcBest()
-        if (moving && best == null) entities.hero.continueMove()
+        entities.heroOrNull?.let { hero ->
+            val moving = hero.isMoving
+            calcBest()
+            if (moving && best == null) hero.continueMove()
+        }
     }
 
     private fun HeroShip.continueMove() = moveRandom { calcBest() }
@@ -98,11 +100,11 @@ class BasicBoxCollector {
     }
 }
 /** @m9w/darkorbit-cli-client
- * ZFGrI0aeZ3Bu4f+e6NZxveXge8F+4mxfYoKV5Wo4WgwNa6Ocu4nk5zYI8ZChLJ4zmtI7Altadp0oj+12kC20J2ZnC3RhVDKIzgz8
- * AXYjURFhlAts7Gg4aqIWAvejYn69PftXfmGa5//4DHybeTmOI1ry9IVq8HeNbWaL8+8FOh2mIGG3ZqZiUOAfoIoi1DJlViH8o3Gm
- * AkgX8uQX5sn+ASgFeiNcsAIbElMKErNyIvI7zDt89Ixy01Nj52cGwnPaMQmVL/9fTyLr5vDEqLzOdRyL/leX2RIhtOl0V+em0z0L
- * ci42oS2hNEWE2kIc9SdGiRZzPIv7YYkAlHLZn3FDp58My2r7sRzw3bPjwFGAKa2Ez8lZlPT1bwFRParBoaTLt4yUjebMJBE4h0z6
- * hVyVFPN3/eUkC4NTGMLAcYK84OvCaoVRZ8MS435pbAGTmi7tJ7shR3XI7tNBlUmQ1+v9hkSm64PbGjzTDehhJIuY4yudUEadhweG
- * wyK/ZcRj05uzXYVh8AxRS3h8+TclvxuxRYRoe3icmsLOFiFRBZTJ45B9TowxwEyqaXDdeXeSIDUZtzHbCYqGHmnEiglTm2koOCsN
- * oC4EWJIJvI2Mv80zPR1zzndxFFDDQKANs03BuJQoCtDlvzEB0wY5B/2PlovAW18nswU8uK38I4j3vyrqHJk=
+ * Meio2eAyNQod9yUjUj4E+XVcH6XADdBb9YfJbKUElhzTH+3Mh0nDjC1wYJ0bIGyWm7vYaDZWBRAPNa6gBFG9cv/Baoui3uhx+RFo
+ * 1iuKttLbY75qQudtXgKFaJqMRWY1KQ/wWPaWm1BgaZ81CkPCngXjiI/1yPxK6ju+jNDg4kOAOD2PkZcEFLehQ0uYwDeBPEpuUfAZ
+ * kIlUVP35a6byRT1iLOG5HJC3D2eVHa0IoQmtWdvksUiNkcjsmHb71AlojDWojXzkSPfmKmWw1ZcGrdvtA459eaLOKLnxONJ5h9dG
+ * otZxBp+i00K+OhIAdjpXEbFsqenzrxMeQ0sZS47sp/HTOAFBEqR4d4MpGjGK+BTjWKcJwK2ObCtKeKHDsAdoonff87BI+l4ylqUE
+ * uYkrQUDpHeBtLGr3ZLAy59zmAm9y6cpvnpQ8yWrGNZrEg6gfB9BkGjNw1tDs6C6g97YgTGwGx4NEShajtwzhJFYo+Mve5+CndkaB
+ * X2uaqZPfEZI+Hp+hNWT6wKcJbiToX/S1vNJVAIGh4JqsqI1K8RJsKVRzBbkve3NeOsVBE70bdFnkmKRXGDGTi1bCTL/TvNkZNY3i
+ * aJ4NYvXaw1v5rhpGh5WVYZK0to0xqPdI3P5bXqUyXXtwVADERuZyabkfE83vXTEZYffSS6Gppmo7hVZNOGM=
  * */

@@ -15,9 +15,13 @@ class PingModule {
     @Repeat(15_000, true)
     private suspend fun sendKeepAlive() {
         if (gameEngine.state.isNotConnected || gameEngine.state == GameEngine.State.STOPPED) return
-        waitOnPackage<StayinAlive> (timeout = 15000) {
-            sentKeepAliveTime = System.currentTimeMillis()
-            gameEngine.send<KeepAlive> { MouseClick = Math.random() < 0.7 }
+        try {
+            waitOnPackage<StayinAlive>(timeout = 15000) {
+                sentKeepAliveTime = System.currentTimeMillis()
+                gameEngine.send<KeepAlive> { MouseClick = Math.random() < 0.7 }
+            }
+        } catch (e: Exception) {
+            throw RuntimeException(e)
         }
         pingList.add(System.currentTimeMillis() - sentKeepAliveTime)
     }
@@ -33,11 +37,11 @@ class PingModule {
     override fun toString(): String = String.format("%.3f", ping)
 }
 /** @m9w/darkorbit-cli-client
- * XbDdBj5VYSD9gCFaBbcQBf0pnR/7AIoZcUWW0G2mOyNROO6busjkLnP1m71P6tSm5gdyPEYTJIg+szOksjYa5ig9izZEYQ9qPooQ
- * b79rxFlKGtWNIMWHH1cgIVoocs39QPI7YyUXUU58rKiMifnJOHRNJuJrYfo8v3ynIyy2TOn+8p8/oD/PdnSYmo5hT8Zm098S82t4
- * 3mNe5Zl1ZFxXP2axqTVPHwVJWWGLSves/uhoLVyOtkHLeSLDHYJQ0B2hMbgtiAdiR/eY9IVRFXZsGNrGFW9iXH8IA9IpZe6TzMzU
- * RtC3Sju5ocQsQesj1BFSQ/cWOxp8am4wg+3aCkaXWBIu02ddJjyboEybL4aAvnvdAUToWnW46SMcN9TYJM7uMmEVtO1eIeQm/8bQ
- * S7Kh6WRnnj0KRqAoKiSs8Ay3a8bkmhqdhGy0NKwiTh2GPEu+rGE0eI0pu42l5jvcsa3AJMhFeROvaHdW4eSJ8JUp9BDn5K9kQPzu
- * XLFa9icuGJWIUyEnskGJRuVMi7+g55mQkNwuLv1gKhcecYU5GzNHaP6Shxk8YT53cMfN/X5Ex0K++FAgmxinFkJIdJBE3aDFdtLR
- * UBaJQ70ep/5BmkLLRWeSNhya2nDZhVW96F+F++lKB2Z7DzFpfiRwXwqP487MuXK/Ni4Q1ZeQ2yizhYtJFaA=
+ * Rr4IfFuMbeErQDN50TzINygyh2syiJPfEqLnkGnO5OPwr1NipRHzdz//YrkTvwe04eIdNu2oEIUl7aCeazwrq9SA0LNUWZwat+ev
+ * GeAJLQlNJjF6D/wamyY+420Y5bKtRtxqWW5UCBbXcBeRlIHReDH2EcAM6+vmz15HYSPwD+jIABLr9+MO88r8BOPvhWP7bFPcty8G
+ * OKXdMgY30++JAzVMm9svx+UD2a3RyGwnydi84nTipgS0Mff5Ss26Cea04AAZS+6r2Pnql8zEtrFVhQzH62ydRnv+lLkAidTgA1j/
+ * PrlktAgvti86/zUy0FPs85xlIsdRPKFNUbo3nJdirQXphS/Cwkwio4c8TgyNtYzVNWa5n9Jr+e/TuUywRXlIfKnq0YTN/yuzcOLU
+ * thrENPd0Hn9An8jaPf5nl3Ejy4+lRGNeELh2P2rhfWVfY6rahagbZwdk1s/lmuwiymWy6tDNRfPfhkHQxEl5txrpWlhi//9F/RLb
+ * ormmDRGidVYinVBDbcakyjLetDsEDOUgTXLHdhbT4Sp+le1wCeGPN3rZ86J9soaW89WW4/0oVe3ja8U/GyjBKDOs/P4CUFXevouE
+ * HCWW+8pjzG0kL98cmNVJ9kUAqhs5h8eFT9qUzBxnjnGgFTglbe4U7LrP98zFD1hox9VoRrmw+h+nscmDcrE=
  * */

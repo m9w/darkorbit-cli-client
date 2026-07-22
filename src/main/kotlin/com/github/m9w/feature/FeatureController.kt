@@ -26,7 +26,7 @@ object FeatureController {
                     val pending = it.scheduler.addPendingFuture(it, waitFor, exceptBy)
                     if (timeout > 0) it.scheduler.interruptIn(future, timeout) {
                         it.scheduler.remove(pending)
-                        InterruptedIOException("Timeout waiting $timeout ms")
+                        InterruptedIOException("Timeout waiting $waitFor :: $timeout ms")
                     }
                     postExecute()
                 }

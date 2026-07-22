@@ -26,9 +26,14 @@ class LoginModule {
     suspend fun onConnect() {
         if (GameEngine.State.CONNECTING != engine.state) return
         engine.state = GameEngine.State.NO_LOGIN
-        val versionCommand = waitOnPackage<VersionCommand> {
-            engine.send<VersionRequest> { version = ProtocolParser.getVersion() }
+        val versionCommand = try {
+            waitOnPackage<VersionCommand>(timeout = 14000) {
+                engine.send<VersionRequest> { version = ProtocolParser.getVersion() }
+            }
+        } catch (e: Exception) {
+            throw RuntimeException(e)
         }
+
         if (versionCommand.equal) {
             val status = try {
                 gameLogin()
@@ -50,13 +55,17 @@ class LoginModule {
     private suspend fun gameLogin(delayBefore: Long = 0): LoginResponseStatus {
         scheduler.cancelWaitMs("LoginModule_gameLogin")
         delayBefore.takeIf { it > 0 }?.let { waitMs(it, "LoginModule_gameLogin") }
-        val loginResponse = waitOnPackage<LoginResponse>(timeout = 15000) {
-            engine.send<LoginRequest> {
-                userID = authentication.userID
-                sessionID = authentication.sessionID
-                instanceId = authentication.instanceId
-                isMiniClient = true
+        val loginResponse = try {
+            waitOnPackage<LoginResponse>(timeout = 15000) {
+                engine.send<LoginRequest> {
+                    userID = authentication.userID
+                    sessionID = authentication.sessionID
+                    instanceId = authentication.instanceId
+                    isMiniClient = true
+                }
             }
+        } catch (e: Exception) {
+            throw RuntimeException(e)
         }
         unsuccessfulLoginCount++
         if (loginResponse.status != LoginResponseStatus.Success) println("[$timePrefix] [${authentication.userID}] Login response = ${loginResponse.status}")
@@ -111,11 +120,11 @@ class LoginModule {
     }
 }
 /** @m9w/darkorbit-cli-client
- * WGPSakgnD5OhMjJTFgcoADhOMIMFqNIXeEnmwCF8FngXTY79w/PeTa/muToMh6/P/fbfJzm9mk2Sq+hlP80kM8/DFlJWK8kp8tQk
- * Oj037ZmHJJC1+ub6pFq478LtVR16VhiNUDyrSzTO+P6CJJ0usdohs0O1M0l9+XG46jviT3qVKRA1Y+RZIJirR3vrbJuUpeg6duW2
- * LyCXTVL1Cps9e48rqBrMjvc31sQCn+GSFFX05KtMyip/AWvvy+U2mT1CiWacmQSNf8LCkEXsxqqW6Gw1Zu9pzeP4wsRRTNNRbw3X
- * H/QbG03uLjeBJImNxsTTU6//rDOg+p31HSr2Geg0UuGysXJc0EuWV1JJnFn6D9sq0PF7qkbwMcfmUFNsQ5xcBn7ScUMvLHZwpcCj
- * oe0o4mXqC4QlpqChFJEHrFUhZQ5P1/i7sj/692fj/jC9YMeShHtuWJ94YjzjaI1mfXuXW9AAN8ev1fLzLQQrSg5atyE5jre/nSmB
- * qoZFvFda4+4tLBJA8KRke5wsBtUB4wSOiHwlVAcMaqfZ2iQjVykz2BWj1nSvimDXecDDTyjKJHkxU/GC+qBNeaqZFZw7K3NorMWe
- * ef8nGTQj+ptUHa9ddeZ4CWysr6/4aO/XRW7RbGDZhetL6IasaDPiRtyNFKjiqh5qGKzN9E07/SqnrCTpknY=
+ * FMkgovs+xd4fr356B4hGgIlgz9MEtamq+oFtYsedV+63PZY8BifAhd3HPmmDmTUBqqNjMkH0mhzkQKAdSGu/chXoYbhopkIkgpYD
+ * 5kRmHUUDWazaSMLL7jWoMgk7DoCuOdD0izdwNnBDM41/zLqBzzbQBtMzcgDN3nxxjzF6PTbpbpF4uakgDqTv1H6L/j2hcVjOlwzC
+ * 982WEh/4uIfUAW7YDGWE6/ao4XD6nS/n87aiSCHrkoGDxetqySkPcmJ7jy9ovAEqtfUavSe7XB3KA2cbGCw89m5U/6GrbdMOk6sV
+ * CwGV8H88GPCFI6eGY27slnnJIH19QzaXHRSGCS49BEjcrTabUPnhWn4tXxK9QYjOEesGOKSVNh+hmBk6lmeyWLjCUXtdilmRzfbO
+ * Uglc+apKaI+rJQlyY88mHcarDY2N5wHdHKpu5Ugn1qKouBdacdhBOPGMGVo1SWfhih+/yig+st41Ra3nNknf4H6pq1VW5JS5Buv8
+ * y66W+X9lkeP1XtczCE321EkFrgx4gdmTFonYhypkQPeTAf+5qrOAHb2VjP6nJ5ygAdvmg/snpTUtfG28ZBicnRVrjLqhe7TwRtWo
+ * 9t5OzymXm4zOia5WMa720tRl/8eOtEj4NH5xfXsiUdl5sK9KKqx88jT01pN32oMiNY+AwYT0bVPyskqjfUU=
  * */

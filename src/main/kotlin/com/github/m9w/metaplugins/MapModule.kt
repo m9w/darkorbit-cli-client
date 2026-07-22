@@ -12,6 +12,7 @@ import com.github.m9w.game.PositionImpl.Companion.x
 import com.github.m9w.game.PositionImpl.Companion.y
 import com.github.m9w.game.entities.EntityImpl
 import com.github.m9w.game.entities.GameMap
+import com.github.m9w.util.isTimeout
 import java.util.TreeMap
 import kotlin.math.max
 import kotlin.math.min
@@ -30,8 +31,11 @@ class MapModule {
     private var areas: TreeMap<Long, Location> = TreeMap()
     private var hash = 0
     private var totalArea = 0L
+    private var lastCheck = 0L
 
     private fun rebuild() {
+        if (!isTimeout(lastCheck, sec = 5)) return
+        lastCheck = System.currentTimeMillis()
         val mapConf = preferredZones[map.name] ?: emptySet()
         val confHash = mapConf.hashCode()
         if (confHash == hash) return

@@ -152,7 +152,7 @@ class Http(private val baseUrl: String, val method: String = "GET", private val 
         if (!headers.containsKey("User-Agent")) headers["User-Agent"] = userAgent
         for ((key, value) in headers) requestBuilder.header(key, value)
 
-        if (method.uppercase() == "POST" && bodyHolder.isValid) {
+        if (method.uppercase() != "GET" && bodyHolder.isValid) {
             val data = requestBody
             val contentType = if (bodyHolder.hasParams()) { "application/x-www-form-urlencoded" } else { "application/octet-stream" }
             requestBuilder.header("Content-Type", contentType).POST(HttpRequest.BodyPublishers.ofByteArray(data))

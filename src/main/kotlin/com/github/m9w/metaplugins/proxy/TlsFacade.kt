@@ -17,11 +17,12 @@ import javax.net.ssl.SSLEngineResult.Status.*
 class TlsFacade(private val channel: AsynchronousSocketChannel, private val engine: SSLEngine) : AsynchronousByteChannel {
     private val alloc = PooledByteBufAllocator.DEFAULT
     private val session get() = engine.session
-    private val netIn: ByteBuf = alloc.directBuffer(session.packetBufferSize * 2)
-    private val appIn: ByteBuf = alloc.heapBuffer(session.applicationBufferSize * 2)
+    private val netIn: ByteBuf = alloc.directBuffer(session.packetBufferSize)
+    private val appIn: ByteBuf = alloc.directBuffer(session.applicationBufferSize)
     private val ioLock = Any()
     private val readPending = AtomicBoolean(false)
     private val writePending = AtomicBoolean(false)
+    private val closed = AtomicBoolean(false)
     @Volatile private var inboundClosed = false
     @Volatile private var outboundClosed = false
 
@@ -287,12 +288,14 @@ class TlsFacade(private val channel: AsynchronousSocketChannel, private val engi
         val slice = dst.duplicate().also { it.limit(dst.position() + n) }
         appIn.readBytes(slice)
         dst.position(dst.position() + n)
+        appIn.discardSomeReadBytes()
         return n
     }
 
     override fun isOpen(): Boolean = channel.isOpen && !outboundClosed
 
     override fun close() {
+        if (!closed.compareAndSet(false, true)) return
         synchronized(ioLock) {
             if (!outboundClosed) {
                 engine.closeOutbound()

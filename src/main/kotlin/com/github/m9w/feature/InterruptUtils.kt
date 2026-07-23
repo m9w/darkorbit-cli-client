@@ -1,6 +1,7 @@
 package com.github.m9w.feature
 
 import com.darkorbit.ProtocolPacket
+import com.github.m9w.util.ms
 import java.util.*
 import kotlin.reflect.KClass
 
@@ -18,3 +19,5 @@ suspend inline fun <reified T : ProtocolPacket> waitOnPackage(exceptBy: Set<KCla
 = waitOnPackage(setOf(T::class), exceptBy, timeout, postExecute)
 
 suspend fun waitMs(ms: Long, interruptKey: String = "") = FeatureController.waitMs(ms, interruptKey)
+
+suspend fun <T> waitOnEvent(timeout: Long = ms(min = 15), block: ((T)->Unit) -> Unit): T = FeatureController.waitEvent(timeout, block)

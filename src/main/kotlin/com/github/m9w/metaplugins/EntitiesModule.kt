@@ -49,9 +49,9 @@ class EntitiesModule(private val entities: MutableMap<Long, EntityImpl> = HashMa
     @OnPackage
     private fun onVisualModifier(visualModifier: VisualModifierCommand) = this[visualModifier.userId]?.update(visualModifier)
     @OnPackage
-    private fun onLaserAttack(laser: AttackLaserRunCommand) = this.getLong<ShipImpl>(laser.attackerId)?.update(laser)
+    private fun onLaserAttack(laser: AttackLaserRunCommand) = this[laser.attackerId]?.update(laser)
     @OnPackage
-    private fun onLaserAttackAbort(laser: AttackAbortLaserCommand) = this.getLong<ShipImpl>(laser.uid)?.update(laser)
+    private fun onLaserAttackAbort(laser: AttackAbortLaserCommand) = this[laser.uid]?.update(laser)
     @OnPackage
     private fun onJumpgateCreate(jumpgate: JumpgateCreateCommand) { this[jumpgate.gateId] = JumpgateImpl(this, jumpgate) }
     @OnPackage
@@ -162,7 +162,6 @@ class EntitiesModule(private val entities: MutableMap<Long, EntityImpl> = HashMa
     }
 
     private val String.id get() = hashCode().toLong() - Int.MAX_VALUE.toLong()
-    private fun <T : EntityImpl> getLong(id: Int): T? = this[id].let { it as? T }
     private operator fun set(id: Int, entityImpl: EntityImpl) { entities[id.toLong()] = entityImpl }
     private fun remove(hash: String) { entities.remove(hash.toLong(36)+Int.MAX_VALUE) }
     private fun remove(id: Int) { entities.remove(id.toLong()) }

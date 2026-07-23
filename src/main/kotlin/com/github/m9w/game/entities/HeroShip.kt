@@ -54,7 +54,7 @@ class HeroShip(root: EntitiesModule, ship: ShipInitializationCommand, private va
 
     fun moveRandom(block: (Point) -> Unit = {}) = moveTo(Int.MAX_VALUE to Int.MAX_VALUE, block)
 
-    override fun stopHandler(point: Point) = moveModule.stopEvent(point)
+    override fun stopMoving() = moveModule.stop()
 
     override fun destinationTimeUpdateHandler(time: Int) = moveModule.destinationTimeUpdateEvent(time)
 

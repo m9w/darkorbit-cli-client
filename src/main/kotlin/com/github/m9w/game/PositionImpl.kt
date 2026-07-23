@@ -14,7 +14,7 @@ open class PositionImpl(private var startX: Int, private var startY: Int) {
     private var moveStart: Long = 0
     private var timeToTarget: Int = 0
 
-    open fun stopHandler(point: Point) {}
+    open fun stopMoving() {}
 
     open fun destinationTimeUpdateHandler(time: Int) {}
 
@@ -25,7 +25,7 @@ open class PositionImpl(private var startX: Int, private var startY: Int) {
             moveStart = System.currentTimeMillis()
             timeToTarget = packet.timeToTarget
             targetX = packet.x; targetY = packet.y
-            if (timeToTarget == 0) stopHandler(targetX to targetY)
+            if (timeToTarget == 0) stopMoving()
             else destinationTimeUpdateHandler(timeToTarget)
         } else if (packet is AttributeShipSpeedUpdateCommand) {
             if (isMoving) moveTo(targetX to targetY, packet.newSpeed)
@@ -46,7 +46,7 @@ open class PositionImpl(private var startX: Int, private var startY: Int) {
         val percent = (System.currentTimeMillis() - moveStart).toDouble() / timeToTarget
         return if (percent >= 1.0) {
             timeToTarget = 0
-            (targetX to targetY).also { stopHandler(it) }
+            (targetX to targetY).also { stopMoving() }
         } else {
             startX + ((targetX - startX) * percent).toInt() to  startY + ((targetY - startY) * percent).toInt()
         }

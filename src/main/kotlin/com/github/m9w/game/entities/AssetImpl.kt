@@ -22,6 +22,7 @@ class AssetImpl(root: EntitiesModule, asset: AssetCreateCommand) : EntityImpl(ro
         when (packet) {
             is MapAssetActionAvailableCommand -> canInvoke = packet.activatable && packet.state == AvailabilityState.ON
             is QuestGiversAvailableCommand -> canInvoke = packet.questGivers.count { it.mapObjectId == id.toInt() } != 0
+            is AttackLaserRunCommand -> TODO("Assert laser handling not yet implemented")
         }
     }
 

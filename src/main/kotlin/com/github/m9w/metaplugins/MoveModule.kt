@@ -41,13 +41,13 @@ class MoveModule {
         } catch (_: CancelledKeyException) {}
     }
 
-    fun stopEvent(point: Point) {
+    fun stop() {
         if (nextPoints.isEmpty()) return
         val heroPosition = entities.hero.position
         if (nextPoints.first().distanceTo(heroPosition) < 50) {
             nextPoints.removeFirst()
             moveToNext()
-            if (nextPoints.isEmpty()) onComplete.invoke(heroPosition)
+            if (nextPoints.isEmpty()) onComplete(heroPosition)
         } else if(distanceToSegment(startFrom, nextPoints.first(), heroPosition) < 50) {
             moveToNext()
         } else {

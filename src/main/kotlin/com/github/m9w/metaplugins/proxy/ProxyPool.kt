@@ -2,7 +2,9 @@ package com.github.m9w.metaplugins.proxy
 
 import com.github.m9w.feature.Classifier
 import com.github.m9w.feature.timePrefix
+import com.github.m9w.feature.waitOnEvent
 import com.github.m9w.util.isTimeout
+import com.github.m9w.util.ms
 import java.lang.System.currentTimeMillis
 import java.util.concurrent.Callable
 import java.util.concurrent.ConcurrentHashMap
@@ -13,7 +15,7 @@ abstract class ProxyPool : Classifier<ProxyPool>  {
     protected open val DEGRADATION_THRESHOLD: Int = 10
     protected val proxies: MutableMap<Proxy, Metadata> = ConcurrentHashMap()
     private val connections: MutableMap<String, AtomicInteger> = ConcurrentHashMap()
-    private val executor = Executors.newFixedThreadPool(32) { Thread(it, "ProxyPool").apply { isDaemon = true } }
+    private val executor = Executors.newFixedThreadPool(32) { Thread(it).apply { isDaemon = true; name = "ProxyPool#$id" } }
 
     open fun getProxy(prefer: String): Proxy {
         proxies.values.forEach {
@@ -29,13 +31,15 @@ abstract class ProxyPool : Classifier<ProxyPool>  {
         return entry?.also { it.value.connections.incrementAndGet() }?.key ?: throw NoAvailableProxyException()
     }
 
-    fun addProxy(proxy: Proxy) {
+    open fun addProxy(proxy: Proxy) {
         proxies[proxy] = Metadata(this, proxy.publicIp)
     }
 
-    fun removeProxy(proxy: Proxy) {
+    open fun removeProxy(proxy: Proxy) {
         proxies.remove(proxy)
     }
+
+    suspend fun getRealIp(proxy: Proxy): String = waitOnEvent(ms(sec = 30)) { callback -> executor.submit { callback(proxy.requestPublicIp()) } }
 
     fun releaseProxy(proxy: Proxy) {
         proxies[proxy]?.run {
@@ -64,6 +68,7 @@ abstract class ProxyPool : Classifier<ProxyPool>  {
         get() = map { Callable { it.publicIp to it } }
             .let { executor.invokeAll(it) }
             .map { it.get() }
+            .filter { it.second.publicIp != "-" }
 
     protected class NoAvailableProxyException : RuntimeException()
 }

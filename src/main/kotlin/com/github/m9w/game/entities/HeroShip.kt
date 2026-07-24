@@ -63,7 +63,7 @@ class HeroShip(root: EntitiesModule, ship: ShipInitializationCommand, private va
     override fun toString() = super.toString() + "Credits $credits URI $uridium\n" +
             "Cargo $cargo/$cargoSpaceMax\n" +
             "Config $shipConfig\n" +
-            "State ${root.gameEngine.state}" +
+            "State ${root.gameEngine.state}\n" +
             ("In peace area\n".takeIf { mapModule.inPeaceArea } ?: "") +
             ("In radiation zone\n".takeIf { mapModule.inRadiationZone } ?: "") +
             ("In station\n".takeIf { mapModule.inStation }  ?: "") +

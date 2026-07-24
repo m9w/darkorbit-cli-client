@@ -1,6 +1,5 @@
 package com.github.m9w.metaplugins.proxy
 
-import kotlinx.io.IOException
 import java.net.InetSocketAddress
 import java.net.StandardSocketOptions
 import java.nio.ByteBuffer
@@ -40,7 +39,7 @@ data class Proxy(val host: String, val port: Int, val user: String? = null, val 
                     if ("\r\n\r\n" in rawResponse) break
                 }
                 rawResponse.split("\r\n\r\n")[1].trim()
-            } catch (_: IOException) {
+            } catch (_: Exception) {
                 "-"
             }
         }

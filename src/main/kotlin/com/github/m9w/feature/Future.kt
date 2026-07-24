@@ -6,5 +6,5 @@ interface Future<T> {
     val hasError: Boolean
     fun getResult(): T
     fun resume(result: T)
-    fun interrupt(block: ()->Exception)
+    fun interrupt(t: Throwable)
 }

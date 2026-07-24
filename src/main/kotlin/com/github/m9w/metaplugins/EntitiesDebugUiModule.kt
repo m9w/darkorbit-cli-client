@@ -199,9 +199,12 @@ class EntitiesDebugUiModule(private val block: (AuthenticationProvider, DynamicM
                 setBorder(BorderFactory.createEmptyBorder(3, 10, 2, 5))
             }).let { this@line }
 
-            fun JPanel.button(name: String, block: InnerModule.() -> Unit) = add(JButton(name).apply { addActionListener { instance?.use(block) } })
+            fun JPanel.button(name: String, block: InnerModule?.() -> Unit) = add(JButton(name).apply { addActionListener {
+                if (instance != null) instance?.use(block) else null.block()
+            }
+            })
             fun JPanel.buttonWithAll(name: String, block: InnerModule.() -> Unit) {
-                button(name, block)
+                button(name) { instance?.block() }
                 button("for All") { instances.forEach { it.use { block() } } }
             }
             val clientTypes = ClientType.entries.joinToString()
@@ -221,7 +224,7 @@ class EntitiesDebugUiModule(private val block: (AuthenticationProvider, DynamicM
                 add(instanceSelector)
 
                 line {
-                    button("Toggle PET") { entities.hero.pet?.deactivate() ?: entities.hero.enablePet() }
+                    button("Toggle PET") { this?.entities?.hero?.pet?.deactivate() ?: this?.entities?.hero?.enablePet() }
                     add(JButton("Disconnect selected").apply { addActionListener { (instanceSelector.selectedItem as? InnerModule)?.apply {
                         scheduler.close()
                         instances.remove(this)

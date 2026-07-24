@@ -20,13 +20,13 @@ object FeatureController {
 
     suspend fun <T> waitOnPackage(waitFor: Set<String>, exceptBy: Set<String> = emptySet(), timeout: Long = -1, postExecute: () -> Unit = {}) : T {
         return suspendWithInterrupt {
+            val exception = InterruptedIOException("Timeout waiting $waitFor :: $timeout ms")
             object : SuspendFlow<T> {
                 override fun getFuture() = it
                 override fun schedule(future: Future<T>) {
                     val pending = it.scheduler.addPendingFuture(it, waitFor, exceptBy)
-                    if (timeout > 0) it.scheduler.interruptIn(future, timeout) {
+                    if (timeout > 0) it.scheduler.interruptIn(future, timeout, exception) {
                         it.scheduler.remove(pending)
-                        InterruptedIOException("Timeout waiting $waitFor :: $timeout ms")
                     }
                     postExecute()
                 }
@@ -37,11 +37,12 @@ object FeatureController {
 
     suspend fun <T> waitEvent(ms: Long, block: ((T)->Unit) -> Unit): T {
         return suspendWithInterrupt {
+            val exception = InterruptedException("Wait $ms ms is timeout")
             object : SuspendFlow<T> {
                 override fun getFuture() = it as Future<T>
                 override fun schedule(future: Future<T>) {
-                    if (ms > 0) it.scheduler.interruptIn(future, ms) { InterruptedException("Wait $ms ms is timeout") }
-                    block { result -> it.resume(result) }
+                    if (ms > 0) it.scheduler.interruptIn(future, ms, exception)
+                    block { result -> it.scheduler.schedule { future.resume(result) } }
                 }
                 override fun toString() = "Wait $ms ms"
             }
@@ -70,8 +71,8 @@ object FeatureController {
             if (!isDone) interruptReason?.schedule(this)
         }
 
-        override fun interrupt(block: () -> Exception) {
-            if (!isDone) continuation?.resumeWithException(block.invoke())
+        override fun interrupt(t: Throwable) {
+            if (!isDone) continuation?.resumeWithException(t)
             if (!isDone) interruptReason?.schedule(this)
         }
 

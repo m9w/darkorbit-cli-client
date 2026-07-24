@@ -1,6 +1,8 @@
 package com.github.m9w.util
 
 import io.netty.buffer.ByteBuf
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.ReentrantLock
 import kotlin.script.experimental.host.StringScriptSource
 
 object ResourceUtil {
@@ -10,11 +12,31 @@ object ResourceUtil {
 
     fun getScript(path: String) = StringScriptSource(ResourceUtil[path], path)
 
-    fun <T>ByteBuf.use (block: ByteBuf.() -> T): T {
+    fun <T>ByteBuf.use(block: ByteBuf.() -> T): T {
         try {
             return block()
         } finally {
             this.release()
         }
+    }
+
+    suspend fun <T> ReentrantLock.attempt(block: suspend ()->T): T? {
+        val attempt = tryLock()
+        if (attempt) try {
+            return block()
+        } finally {
+            unlock()
+        }
+        return null
+    }
+
+    suspend fun <T> ReentrantLock.attempt(timeout : Long, timeunits: TimeUnit, block: suspend ()->T): T? {
+        val attempt = tryLock(timeout, timeunits)
+        if (attempt) try {
+            return block()
+        } finally {
+            unlock()
+        }
+        return null
     }
 }

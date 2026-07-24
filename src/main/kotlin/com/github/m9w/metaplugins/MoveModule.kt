@@ -34,7 +34,7 @@ class MoveModule {
 
     @OnEvent(SystemEvents.ON_HERO_MOVING_UPDATE)
     suspend fun onHeroUpdateMovingTime(ms: String) {
-        scheduler.cancelWaitMs(SystemEvents.ON_HERO_MOVING_UPDATE) { CancelledKeyException() }
+        scheduler.cancelWaitMs(SystemEvents.ON_HERO_MOVING_UPDATE, CancelledKeyException())
         try {
             waitMs(ms.toLong(), SystemEvents.ON_HERO_MOVING_UPDATE)
             entities.hero.position

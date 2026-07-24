@@ -24,13 +24,13 @@ class Scheduler : Runnable, Closeable, Classifier<Scheduler> {
     private val eventQueue = ConcurrentLinkedQueue<Pair<String, String>>()
     private val eventHandlers: MutableMap<String, MutableSet<PendingFuture<*>>> = HashMap()
     private val timerQueue = TreeMap<Long, MutableList<() -> Unit>>()
-    private val timerCancellationKeys = HashMap<String, MutableList<((() -> Exception)?) -> Unit>>()
+    private val timerCancellationKeys = HashMap<String, MutableList<(Throwable?) -> Unit>>()
     @Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
     private val lock = Object()
     private val hasEvents get() = !eventPacketQueue.isEmpty() || !eventQueue.isEmpty()
     private val engine: GameEngine by context
     private val modules = mutableSetOf<DynamicModuleInstance>()
-    private val thread: Thread = Thread(this, "Scheduler instance")
+    private val thread: Thread = Thread(this, "Scheduler")
     private var isClosed = false
 
     fun init(context: Set<DynamicModuleInstance>) {
@@ -64,9 +64,9 @@ class Scheduler : Runnable, Closeable, Classifier<Scheduler> {
 
     fun resumeIn(future: Future<Unit>, ms: Long, interruptKey: String) {
         val resume: AtomicReference<() -> Unit> = AtomicReference()
-        val interrupt: ((()->Exception)?)->Unit = {
+        val interrupt: (t: Throwable?)->Unit = {
             timerQueue[ms]?.remove (resume.get())
-            future.interrupt { it?.invoke() ?: RuntimeException("External interrupt") }
+            future.interrupt(it ?: RuntimeException("External interrupt"))
         }
         resume.set {
             if (interruptKey.isNotEmpty()) timerCancellationKeys[interruptKey]?.remove(interrupt)
@@ -76,9 +76,9 @@ class Scheduler : Runnable, Closeable, Classifier<Scheduler> {
         schedule(ms, resume.get())
     }
 
-    fun cancelWaitMs(key: String, block: (()-> Exception)? = null) = timerCancellationKeys.remove(key)?.forEach { it.invoke(block) }
+    fun cancelWaitMs(key: String, t: Throwable? = null) = timerCancellationKeys.remove(key)?.forEach { it.invoke(t) }
 
-    fun interruptIn(future: Future<*>, ms: Long, block: () -> Exception) = schedule(ms) { future.interrupt(block) }
+    fun interruptIn(future: Future<*>, ms: Long, t: Throwable, block: ()->Unit = {}) = schedule(ms) { block(); future.interrupt(t) }
 
     fun sendEvent(packet: ProtocolPacket) {
         if (isClosed) return
@@ -98,7 +98,7 @@ class Scheduler : Runnable, Closeable, Classifier<Scheduler> {
     }
 
     fun <T> addPendingFuture(future: Future<T>, waitFor: Set<String>, exceptOn: Set<String> = emptySet()) : PendingFuture<T> {
-        val pendingFuture = PendingFuture(waitFor::contains, future::resume, { future.interrupt { ExceptPacketException(it) } })
+        val pendingFuture = PendingFuture(waitFor::contains, future::resume, { future.interrupt(ExceptPacketException(it)) })
         (waitFor + exceptOn).forEach { addHandler(it, pendingFuture) }
         return pendingFuture
     }
@@ -140,12 +140,14 @@ class Scheduler : Runnable, Closeable, Classifier<Scheduler> {
         }
     }
 
-    private fun schedule(delay: Long = 0, callback: () -> Unit) {
+    fun schedule(delay: Long = 0, callback: () -> Unit) {
         timerQueue.getOrPut(System.currentTimeMillis() + delay) { mutableListOf() } += callback
         if (delay == 0L) synchronized(lock) { lock.notifyAll() }
     }
 
     fun <T> runWithContext(block: () -> T): T = thread.enterToContext(block)
+
+    fun join() = thread.join()
 
     override fun close() {
         isClosed = true

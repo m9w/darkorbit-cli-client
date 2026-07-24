@@ -97,8 +97,15 @@ class Scheduler : Runnable, Closeable, Classifier<Scheduler> {
         }
     }
 
-    fun <T> addPendingFuture(future: Future<T>, waitFor: Set<String>, exceptOn: Set<String> = emptySet()) : PendingFuture<T> {
-        val pendingFuture = PendingFuture(waitFor::contains, future::resume, { future.interrupt(ExceptPacketException(it)) })
+    fun <T> addPendingFuture(
+        future: Future<T>,
+        waitFor: Set<String>,
+        exceptOn: Set<String> = emptySet(),
+        cancelTimeout: AtomicReference<(() -> Unit)?>) : PendingFuture<T> {
+        val pendingFuture = PendingFuture(waitFor::contains,
+            { result: T -> cancelTimeout.get()?.invoke(); future.resume(result) },
+            { cancelTimeout.get()?.invoke(); future.interrupt(ExceptPacketException(it)) }
+        )
         (waitFor + exceptOn).forEach { addHandler(it, pendingFuture) }
         return pendingFuture
     }
@@ -140,9 +147,11 @@ class Scheduler : Runnable, Closeable, Classifier<Scheduler> {
         }
     }
 
-    fun schedule(delay: Long = 0, callback: () -> Unit) {
-        timerQueue.getOrPut(System.currentTimeMillis() + delay) { mutableListOf() } += callback
+    fun schedule(delay: Long = 0, callback: () -> Unit): () -> Unit {
+        val key = System.currentTimeMillis() + delay
+        timerQueue.getOrPut(key) { mutableListOf() }.add(callback)
         if (delay == 0L) synchronized(lock) { lock.notifyAll() }
+        return { timerQueue[key]?.remove(callback) }
     }
 
     fun <T> runWithContext(block: () -> T): T = thread.enterToContext(block)

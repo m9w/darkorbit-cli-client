@@ -10,6 +10,7 @@ import com.github.m9w.client.auth.ExternalAPI
 import com.github.m9w.client.network.NetworkLayer
 import com.github.m9w.context.context
 import com.github.m9w.feature.annotations.OnPackage
+import com.github.m9w.feature.annotations.Repeat
 import com.github.m9w.feature.waitMs
 import com.github.m9w.game.PositionImpl
 import com.github.m9w.game.PositionImpl.Companion.x
@@ -25,6 +26,7 @@ import com.github.m9w.game.entities.PoiImpl
 import com.github.m9w.game.entities.ShipImpl
 import com.github.m9w.plugins.Loader
 import com.github.m9w.plugins.dao.DynamicModule
+import com.github.m9w.util.isTimeout
 import java.awt.*
 import java.awt.event.KeyEvent
 import java.awt.event.MouseAdapter
@@ -33,6 +35,7 @@ import java.util.Collections
 import java.util.WeakHashMap
 import java.util.concurrent.Executors
 import javax.swing.*
+import kotlin.collections.HashSet
 
 class EntitiesDebugUiModule(private val block: (AuthenticationProvider, DynamicModule) -> Unit) : JPanel(), Runnable {
     private val instances: MutableSet<InnerModule> = Collections.synchronizedSet(Collections.newSetFromMap(WeakHashMap()))
@@ -43,6 +46,7 @@ class EntitiesDebugUiModule(private val block: (AuthenticationProvider, DynamicM
     private var path = listOf<Pair<Int, Int>>()
     private val entityCanvas = JFrame("Entities canvas")
     private val exec = Executors.newFixedThreadPool(1) { Thread(it, "UI async").apply { isDaemon = true } }
+    private var lastCopy = 0L
 
     override fun paintComponent(g: Graphics) {
         super.paintComponent(g)
@@ -72,7 +76,8 @@ class EntitiesDebugUiModule(private val block: (AuthenticationProvider, DynamicM
             }
         }
 
-        try {
+        if (isTimeout(lastCopy, ms = 100)) {
+            lastCopy = System.currentTimeMillis()
             val heroIds = instances.mapTo(HashSet()) { it.use { entities.hero.id } }
             copy.clear()
             copy.add(entities.hero)
@@ -81,9 +86,9 @@ class EntitiesDebugUiModule(private val block: (AuthenticationProvider, DynamicM
             val currentKey = key
             instances.filter { it.use { key == currentKey && entities.hero != hero } }.forEach { it.use {
                 copy.add(entities.hero)
-                copy.addAll(entities.values.filter { !heroIds.contains(it.id) })
+                copy.addAll(dump.filter { !heroIds.contains(it.id) })
             } }
-        } catch (_: Exception) { return }
+        }
 
         copy.filterIsInstance<PoiImpl>().forEach { g.drawPoi(it) }
         copy.filterIsInstance<JumpgateImpl>().forEach { g.drawGate(it) }
@@ -245,13 +250,13 @@ class EntitiesDebugUiModule(private val block: (AuthenticationProvider, DynamicM
                     button("All External") {
                         ExternalAPI.getAccounts().forEach { account -> exec.submit {
                             runCatching { block(AuthenticationProvider.byLoginExternal(account).duplicateCheck, innerModule) }
-                                .onFailure { println("Authorization failure for $account because ${it.message}") }
+                                .onFailure { println("Authorization failure for $account because ${it.message}") ; it.printStackTrace() }
                         } }
                     }
                 }
                 line {
                     button("Debug send") { NetworkLayer.debugSend = !NetworkLayer.debugSend }
-                    button("Debug recive") { NetworkLayer.debugReceive = !NetworkLayer.debugReceive }
+                    button("Debug receive") { NetworkLayer.debugReceive = !NetworkLayer.debugReceive }
                 }
                 add(Box.createRigidArea(Dimension(0, 12000)))
             }
@@ -288,8 +293,10 @@ class EntitiesDebugUiModule(private val block: (AuthenticationProvider, DynamicM
         val map: MapModule by context
         val key: String get() = "${auth.address}|${map.map.id}"
         var selected: Boolean = false; private set
-        private var name = "Loading..."
+        private var name = "0-0 - Loading..."
+        var dump = HashSet<EntityImpl>()
         init { instanceSelector.addItem(this) }
+
         @OnPackage
         private suspend fun init(init: ShipInitializationCommand) {
             waitMs(0)
@@ -298,6 +305,11 @@ class EntitiesDebugUiModule(private val block: (AuthenticationProvider, DynamicM
             scheduler
             instances.add(this)
         }
+        @Repeat(100)
+        private fun clone() {
+            if (isVisible) dump = HashSet(entities.values)
+        }
+
         fun selectContainer() = instances.forEach { it.selected = false }.also { selected = true }
         fun <T> use(block: InnerModule.() -> T): T = scheduler.runWithContext { block() }
         override fun toString() = name

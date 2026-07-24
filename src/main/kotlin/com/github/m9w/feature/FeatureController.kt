@@ -4,6 +4,7 @@ import com.github.m9w.feature.suspend.SuspendFlow
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.InterruptedIOException
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.*
 
 @Suppress("unchecked_cast")
@@ -24,10 +25,11 @@ object FeatureController {
             object : SuspendFlow<T> {
                 override fun getFuture() = it
                 override fun schedule(future: Future<T>) {
-                    val pending = it.scheduler.addPendingFuture(it, waitFor, exceptBy)
+                    val cancelTimeout = AtomicReference<(()->Unit)?>()
+                    val pending = it.scheduler.addPendingFuture(it, waitFor, exceptBy, cancelTimeout)
                     if (timeout > 0) it.scheduler.interruptIn(future, timeout, exception) {
                         it.scheduler.remove(pending)
-                    }
+                    }.let(cancelTimeout::set)
                     postExecute()
                 }
                 override fun toString() = "Wait $waitFor events, fail on $exceptBy, timeout $timeout ms"
@@ -41,8 +43,8 @@ object FeatureController {
             object : SuspendFlow<T> {
                 override fun getFuture() = it as Future<T>
                 override fun schedule(future: Future<T>) {
-                    if (ms > 0) it.scheduler.interruptIn(future, ms, exception)
-                    block { result -> it.scheduler.schedule { future.resume(result) } }
+                    val cancelTimeout = if (ms > 0) it.scheduler.interruptIn(future, ms, exception) else null
+                    block { result -> cancelTimeout?.invoke(); it.scheduler.schedule { future.resume(result) } }
                 }
                 override fun toString() = "Wait $ms ms"
             }

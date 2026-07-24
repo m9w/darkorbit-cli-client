@@ -27,27 +27,32 @@ class LoginModule {
         if (GameEngine.State.CONNECTING != engine.state) return
         engine.state = GameEngine.State.NO_LOGIN
         val versionCommand = try {
-            waitOnPackage<VersionCommand>(timeout = 14000) {
+            waitOnPackage<VersionCommand>(timeout = 7000) {
                 engine.send<VersionRequest> { version = ProtocolParser.getVersion() }
             }
         } catch (e: Exception) {
-            throw RuntimeException(e)
+            proxy?.degradationReport()
+            engine.reconnect("[LoginModule] Version timeout", 1000, false)
+            return
         }
 
         if (versionCommand.equal) {
+            println("[$timePrefix] [${authentication.userID}] [LoginModule] Version OK. Send login...")
             val status = try {
                 gameLogin()
             } catch (e: InterruptedIOException) {
                 if (GameEngine.State.CONNECTING != engine.state && engine.network?.isAlive() == true) return
                 proxy?.degradationReport()
-                engine.reconnect("[LoginResponse] Timeout", 5000, false)
+                println("[$timePrefix] [${authentication.userID}] [LoginModule] $e")
+                engine.reconnect("[LoginModule] Login timeout", 5000, false)
             }
+            if (status == LoginResponseStatus.Success) println("[$timePrefix] [${authentication.userID}] [LoginModule] Login pass. Waiting init")
             if (unsuccessfulLoginCount > 0) println("Connection error: $status")
         } else {
             engine.disconnectTemporary("Wrong packet version")
-            println("Close, server expected ${versionCommand.version}, client is ${ProtocolParser.getVersion()}")
+            println("[$timePrefix] [${authentication.userID}] [LoginModule] Close, server expected ${versionCommand.version}, client is ${ProtocolParser.getVersion()}")
             ProtocolParser.reload()
-            println("Protocol updated to latest version ${ProtocolParser.getVersion()}")
+            println("[$timePrefix] [${authentication.userID}] [LoginModule] Protocol updated to latest version ${ProtocolParser.getVersion()}")
             engine.state = GameEngine.State.NOT_CONNECTED
         }
     }
@@ -55,7 +60,7 @@ class LoginModule {
     private suspend fun gameLogin(delayBefore: Long = 0): LoginResponseStatus {
         scheduler.cancelWaitMs("LoginModule_gameLogin")
         delayBefore.takeIf { it > 0 }?.let { waitMs(it, "LoginModule_gameLogin") }
-        val loginResponse = try {
+        val loginResponse =
             waitOnPackage<LoginResponse>(timeout = 15000) {
                 engine.send<LoginRequest> {
                     userID = authentication.userID
@@ -64,9 +69,7 @@ class LoginModule {
                     isMiniClient = true
                 }
             }
-        } catch (e: Exception) {
-            throw RuntimeException(e)
-        }
+
         unsuccessfulLoginCount++
         if (loginResponse.status != LoginResponseStatus.Success) println("[$timePrefix] [${authentication.userID}] Login response = ${loginResponse.status}")
         when (loginResponse.status) {
@@ -76,9 +79,9 @@ class LoginModule {
             LoginResponseStatus.ShuttingDown,
             LoginResponseStatus.WrongServer,
             LoginResponseStatus.PlayerIsLoggedOut,
-            LoginResponseStatus.InvalidSessionId -> engine.reconnect("[LoginResponse] InvalidSessionId")
+            LoginResponseStatus.InvalidSessionId -> engine.reconnect("[LoginModule] InvalidSessionId")
             LoginResponseStatus.InvalidData -> return gameLogin(1000)
-            LoginResponseStatus.IPRestricted -> { proxy?.ipRestricted(); engine.reconnect("[LoginResponse] IPRestricted", keepProxy = false) }
+            LoginResponseStatus.IPRestricted -> { proxy?.ipRestricted(); engine.reconnect("[LoginModule] IPRestricted", keepProxy = false) }
             LoginResponseStatus.WrongInstanceId -> engine.stop("WrongInstanceId")
         }
         return loginResponse.status
@@ -120,11 +123,11 @@ class LoginModule {
     }
 }
 /** @m9w/darkorbit-cli-client
- * FMkgovs+xd4fr356B4hGgIlgz9MEtamq+oFtYsedV+63PZY8BifAhd3HPmmDmTUBqqNjMkH0mhzkQKAdSGu/chXoYbhopkIkgpYD
- * 5kRmHUUDWazaSMLL7jWoMgk7DoCuOdD0izdwNnBDM41/zLqBzzbQBtMzcgDN3nxxjzF6PTbpbpF4uakgDqTv1H6L/j2hcVjOlwzC
- * 982WEh/4uIfUAW7YDGWE6/ao4XD6nS/n87aiSCHrkoGDxetqySkPcmJ7jy9ovAEqtfUavSe7XB3KA2cbGCw89m5U/6GrbdMOk6sV
- * CwGV8H88GPCFI6eGY27slnnJIH19QzaXHRSGCS49BEjcrTabUPnhWn4tXxK9QYjOEesGOKSVNh+hmBk6lmeyWLjCUXtdilmRzfbO
- * Uglc+apKaI+rJQlyY88mHcarDY2N5wHdHKpu5Ugn1qKouBdacdhBOPGMGVo1SWfhih+/yig+st41Ra3nNknf4H6pq1VW5JS5Buv8
- * y66W+X9lkeP1XtczCE321EkFrgx4gdmTFonYhypkQPeTAf+5qrOAHb2VjP6nJ5ygAdvmg/snpTUtfG28ZBicnRVrjLqhe7TwRtWo
- * 9t5OzymXm4zOia5WMa720tRl/8eOtEj4NH5xfXsiUdl5sK9KKqx88jT01pN32oMiNY+AwYT0bVPyskqjfUU=
+ * M8Y8pLxb30bTCM5cstVJOUcEP54wqzzEnQcZtKPlUx4majwlWs/Zcheqj4ivCcIqPfoW8OnBfyZAmNNMT0NHPv0ckW3jynDywPEh
+ * xaZrekumgwgX24HbpQJoP+/6uJiwtT8eJIVXalg2tnb8x2ZaMKhKadXNm/jEmdd7IIbKp7Dp54y5MuupTnrYiiGjsRJ62UwwI9jP
+ * gk5F64sPzlGgpyQBuKp+R2/Qg1NVSylC6LwliSRzeU7/C6ZlgHkzdYJMCEjDsyQ0g47x+3F5nKF9dfhPRZtzLecv4L845OR8cgv3
+ * hKvyP1Xez3cgTx/fK0GdH7F4GxUEDQB+N4MEUBY2Elw2xJnv+o7jmRh0nHBz6pgBS6siMvuqjdGlh8rfXj1/gt7Gzhp2batbvi9f
+ * pEUZ7amkHoQvLU2zUM7rFt0Z7R3p5tQD3yDhO4mBdSzVO+nHD/77bkJxrdbnNgEpoEb//ZrmtriClcibDogQUYGScqVRQh3H44hT
+ * eNtK6aCJy4yjKIZC3JXE5OD9lKFHc90owUkJNTkmnUkvPrYEapT0YcePmxvwukW0Ge9FQhV1VmSVzetz2n6BeeT4tlElezQ82H7e
+ * 2hF6o8G4kklgxN4ldmgxLhKXNCLZs+GLI2v3dYIBGl3OLgaLqi5HTaaucQ7LaFCRtvvHrwp8Y7YX8YS8kzg=
  * */

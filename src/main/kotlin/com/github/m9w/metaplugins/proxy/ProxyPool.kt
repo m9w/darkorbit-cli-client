@@ -5,6 +5,7 @@ import com.github.m9w.feature.timePrefix
 import com.github.m9w.feature.waitOnEvent
 import com.github.m9w.util.isTimeout
 import com.github.m9w.util.ms
+import com.github.m9w.util.printlnErr
 import java.lang.System.currentTimeMillis
 import java.util.concurrent.Callable
 import java.util.concurrent.ConcurrentHashMap
@@ -50,7 +51,7 @@ abstract class ProxyPool : Classifier<ProxyPool>  {
 
     fun degradationReport(proxy: Proxy?): Boolean = proxies[proxy]?.run {
         degradationLevel++
-        System.err.println("[$timePrefix] [ProxyPool] ${proxy?.publicIp} reported. Connections: $connections, degradation: $degradationLevel")
+        printlnErr("[$timePrefix] [ProxyPool] ${proxy?.publicIp} reported. Connections: $connections, degradation: $degradationLevel")
         reportedWhen = currentTimeMillis()
         degradationLevel >= DEGRADATION_THRESHOLD
     } ?: false

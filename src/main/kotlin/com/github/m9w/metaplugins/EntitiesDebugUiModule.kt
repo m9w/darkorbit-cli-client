@@ -1,5 +1,6 @@
 package com.github.m9w.metaplugins
 
+import com.darkorbit.LootModule
 import com.darkorbit.POIType
 import com.darkorbit.ShapeType
 import com.darkorbit.ShipInitializationCommand
@@ -7,10 +8,16 @@ import com.github.m9w.feature.Scheduler
 import com.github.m9w.client.GameEngine
 import com.github.m9w.client.auth.ClientType
 import com.github.m9w.client.auth.ExternalAPI
+import com.github.m9w.client.auth.ExternalAuthenticationProvider
+import com.github.m9w.client.auth.LoginPasswordAuthenticationProvider
+import com.github.m9w.client.auth.ServerSidAuthenticationProvider
+import com.github.m9w.client.auth.StaticAuthenticationProvider
 import com.github.m9w.client.network.NetworkLayer
 import com.github.m9w.context.context
+import com.github.m9w.feature.annotations.OnEvent
 import com.github.m9w.feature.annotations.OnPackage
 import com.github.m9w.feature.annotations.Repeat
+import com.github.m9w.feature.annotations.SystemEvents
 import com.github.m9w.feature.waitMs
 import com.github.m9w.game.PositionImpl
 import com.github.m9w.game.PositionImpl.Companion.x
@@ -78,16 +85,10 @@ class EntitiesDebugUiModule(private val block: (AuthenticationProvider, DynamicM
 
         if (isTimeout(lastCopy, ms = 100)) {
             lastCopy = System.currentTimeMillis()
-            val heroIds = instances.mapTo(HashSet()) { it.use { entities.hero.id } }
             copy.clear()
-            copy.add(entities.hero)
-            copy.addAll(entities.values.filter { !heroIds.contains(it.id) })
-            val hero = entities.hero
-            val currentKey = key
-            instances.filter { it.use { key == currentKey && entities.hero != hero } }.forEach { it.use {
-                copy.add(entities.hero)
-                copy.addAll(dump.filter { !heroIds.contains(it.id) })
-            } }
+            instances.filter { it.key == key }.mapNotNull { it.use { entities.heroOrNull } }.let { copy.addAll(it) }
+            copy.addAll(dump)
+            instances.filter { it != this && it.key != key }.flatMap { it.use { dump } }.let { copy.addAll(it) }
         }
 
         copy.filterIsInstance<PoiImpl>().forEach { g.drawPoi(it) }
@@ -242,8 +243,8 @@ class EntitiesDebugUiModule(private val block: (AuthenticationProvider, DynamicM
                 line { buttonWithAll("Init Normal Mode") { engine.initState = GameEngine.State.NORMAL } }
                 line { buttonWithAll("IDLE Mode") { engine.state = GameEngine.State.IDLE } }
                 line { buttonWithAll("Normal Mode") { engine.state = GameEngine.State.NORMAL } }
-                line { buttonWithAll("Escaping Mode") { engine.state = GameEngine.State.ESCAPING } }
                 line { buttonWithAll("Traveling Mode") { engine.state = GameEngine.State.TRAVELING } }
+                line { buttonWithAll("Escaping Mode") { engine.state = GameEngine.State.ESCAPING } }
                 line { buttonWithAll("Logout") { engine.logout() } }
                 line {
                     button("Show/Hide canvas") { entityCanvas.isVisible = !entityCanvas.isVisible }
@@ -293,21 +294,34 @@ class EntitiesDebugUiModule(private val block: (AuthenticationProvider, DynamicM
         val map: MapModule by context
         val key: String get() = "${auth.address}|${map.map.id}"
         var selected: Boolean = false; private set
-        private var name = "0-0 - Loading..."
-        var dump = HashSet<EntityImpl>()
+        private var name = "_-_ Login in progress..."
+        var dump: Set<EntityImpl> = HashSet()
+        var userName: String? = null
         init { instanceSelector.addItem(this) }
+
+        @OnEvent(SystemEvents.ON_CONNECT)
+        fun onConnect() {
+            name = "_-_ - ${userName ?: auth} [N0_LOGIN]"
+        }
+
+        @OnEvent(SystemEvents.ON_DISCONNECT)
+        fun onDisconnect() {
+            name = "_-_ - ${userName ?: auth} [DISCONNECTED]"
+        }
 
         @OnPackage
         private suspend fun init(init: ShipInitializationCommand) {
             waitMs(0)
-            name = "${map.map.name} - ${init.userName}"
+            userName = init.userName
+            name = "${map.map.name} - $userName"
             instanceSelector.repaint()
             scheduler
             instances.add(this)
         }
+
         @Repeat(100)
         private fun clone() {
-            if (isVisible) dump = HashSet(entities.values)
+            if (isVisible) dump = entities.values.filter { it !is HeroShip }.toSet()
         }
 
         fun selectContainer() = instances.forEach { it.selected = false }.also { selected = true }

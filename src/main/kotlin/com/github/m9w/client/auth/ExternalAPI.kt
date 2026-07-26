@@ -48,13 +48,11 @@ object ExternalAPI {
                 .mapNotNull { it.key as? ExternalAuthenticationProvider }
                 .map {it.externalIdentifier}
                 .distinct()
-            if (keys.isEmpty()) return@runCatching null
-            val content = Http(endpoint, "PATCH")
+            if (keys.isNotEmpty()) Http(endpoint, "PUT")
                 .apply { auth_value?.let { setRawHeaders("Authorization" to it) } }
                 .setJsonBody(keys)
                 .connect.content
-            if (content != "OK") println("[$timePrefix] Notify error: $content")
-        }.onFailure { it.printStackTrace() }
+        }
     }
 
     fun notify(module: AuthenticationProvider, gameEngine: GameEngine) {

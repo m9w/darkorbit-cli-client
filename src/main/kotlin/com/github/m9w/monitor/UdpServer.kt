@@ -1,5 +1,6 @@
 package com.github.m9w.monitor
 
+import com.github.m9w.util.printlnErr
 import java.net.*
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.concurrent.thread
@@ -22,7 +23,7 @@ object UdpServer {
                     }
 
                 } catch (e: Exception) {
-                    System.err.println("Error receiving packet: ${e.message}")
+                    printlnErr("Error receiving packet: ${e.message}")
                 }
             }
         }
@@ -46,7 +47,7 @@ object UdpServer {
             val packet = DatagramPacket(bytes, bytes.size, (client as InetSocketAddress))
             socket.send(packet)
         } catch (e: Exception) {
-            System.err.println("Failed to reply to $client: ${e.message}")
+            printlnErr("Failed to reply to $client: ${e.message}")
         }
     }
 }

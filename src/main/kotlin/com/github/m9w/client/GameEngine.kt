@@ -14,6 +14,7 @@ import com.github.m9w.context.optionalContext
 import com.github.m9w.feature.annotations.OnEvent
 import com.github.m9w.feature.timePrefix
 import com.github.m9w.protocol.Factory
+import com.github.m9w.util.printlnErr
 import java.awt.Color
 
 class GameEngine {
@@ -32,17 +33,18 @@ class GameEngine {
         NOT_CONNECTED(Color.gray), // Waiting connecting to server
         CONNECTING(Color.gray), // Waiting ack server
         NO_LOGIN(Color.lightGray), // Waiting sending login data
-        DESTROYED(Color.red), // Marker state when ship destroyed
+        DESTROYED(Color.red), // When ship destroyed
         NORMAL(Color.green), // General working state
         REPAIRING(Color.magenta), // Trigger interrupt for repairing
-        TRAVELING(Color.cyan), // Marker state when ship change map
+        TRAVELING(Color.cyan), // When ship change map
         ESCAPING(Color.orange), // Trigger to find safe zone
-        IDLE(Color.yellow), // Keep connection
+        IDLE(Color.yellow), // Keep connection without activity
+        CAPTCHA(Color.pink), // When captcha solving
         DISCONNECTED_TEMPORARY(Color.black), // Disconnected for change hangar, when exist task that restore connection
-        DISCONNECTED(Color.black), // Unexpected disconnect, like close connection
-        STOPPED(Color.black), // Stop event trigger disconnecting
+        DISCONNECTED(Color.black), // Unexpected disconnect, like close connection, system try reconnect
+        STOPPED(Color.black), // Stop event trigger disconnecting, user should manually trigger reconnect
         ;
-        val isNotConnected: Boolean get() = this.ordinal < NORMAL.ordinal
+        val isNotConnected: Boolean get() = ordinal !in NORMAL.ordinal..CAPTCHA.ordinal
     }
 
     @OnEvent(SystemEvents.ON_STATE_CHANGED)
@@ -58,7 +60,7 @@ class GameEngine {
                     if (state != State.STOPPED && state != State.DISCONNECTED_TEMPORARY && state != State.DISCONNECTED) {
                         proxy?.degradationReport()
                         state = State.DISCONNECTED
-                        System.err.println("[$timePrefix] [${authentication.userID}] Disconnected. $it")
+                        printlnErr("[$timePrefix] [${authentication.userID}] Disconnected. $it")
                     } else println("[$timePrefix] [${authentication.userID}] Disconnected.")
                     scheduler.sendEvent(SystemEvents.ON_DISCONNECT, "", true)
                 },

@@ -1,8 +1,13 @@
+@file:Suppress("AvoidApplyPluginMethod", "UNCHECKED_CAST")
+
+import groovy.json.JsonSlurper
+import java.net.URI
+
 group = "com.github.m9w"
 
 plugins {
-    kotlin("jvm") version "2.2.0"
-    kotlin("plugin.serialization") version "2.2.0"
+    kotlin("jvm") version "2.4.10"
+    kotlin("plugin.serialization") version "2.4.10"
     id("org.gradle.application")
     id("io.ktor.plugin") version "3.2.1"
 }
@@ -10,7 +15,7 @@ plugins {
 version = "1.0.0-Beta"
 
 val ktorVersion = "3.2.0"
-val kotlinVersion = "2.2.0"
+val kotlinVersion = "2.4.10"
 
 application {
     applicationName = "darkorbit-cli-client"
@@ -25,24 +30,32 @@ repositories {
     maven { url = uri("https://jitpack.io") }
 }
 
+
+val protocolVersion: String = try {
+    val repo = "https://api.github.com/repos/m9w/darkorbit-protocol/releases/latest"
+    (JsonSlurper().parse(URI(repo).toURL()) as Map<String, String>)["tag_name"] ?: throw IllegalStateException("No tag_name exists")
+} catch (e: Exception) {
+    throw e
+}
+
 dependencies {
-    api("com.github.m9w", "darkorbit-protocol", "1.1.105")
+    api("com.github.m9w:darkorbit-protocol:$protocolVersion")
 
     testImplementation(kotlin("test"))
-    implementation("com.google.code.gson", "gson","2.12.1")
-    implementation("org.jetbrains.kotlin", "kotlin-reflect", kotlinVersion)
-    implementation("org.jetbrains.kotlinx", "kotlinx-serialization-core", "1.9.0")
-    implementation("io.netty", "netty-buffer", "4.2.0.Final")
-    implementation("io.ktor", "ktor-server-core-jvm", ktorVersion)
-    implementation("io.ktor", "ktor-server-netty-jvm", ktorVersion)
-    implementation("io.ktor", "ktor-serialization-gson", ktorVersion)
-    implementation("io.ktor", "ktor-server-websockets", ktorVersion)
-    implementation("io.ktor", "ktor-server-content-negotiation-jvm", ktorVersion)
-    implementation("org.jetbrains.kotlin", "kotlin-scripting-jvm", kotlinVersion)
-    implementation("org.jetbrains.kotlin", "kotlin-scripting-jvm-host", kotlinVersion)
-    implementation("org.jetbrains.kotlin", "kotlin-scripting-common", kotlinVersion)
-    implementation("com.fasterxml.jackson.dataformat", "jackson-dataformat-yaml", "2.18.2")
-    implementation("com.fasterxml.jackson.module", "jackson-module-kotlin", "2.18.2")
+    implementation("com.google.code.gson:gson:2.14.0")
+    implementation("org.jetbrains.kotlin:kotlin-reflect:$kotlinVersion")
+    runtimeOnly("org.jetbrains.kotlinx:kotlinx-serialization-core:1.11.0")
+    implementation("io.netty:netty-buffer:4.2.16.Final")
+    implementation("io.ktor:ktor-server-core-jvm:$ktorVersion")
+    implementation("io.ktor:ktor-server-netty-jvm:$ktorVersion")
+    implementation("io.ktor:ktor-serialization-gson:$ktorVersion")
+    implementation("io.ktor:ktor-server-websockets:$ktorVersion")
+    implementation("io.ktor:ktor-server-content-negotiation-jvm:$ktorVersion")
+    implementation("org.jetbrains.kotlin:kotlin-scripting-jvm:$kotlinVersion")
+    implementation("org.jetbrains.kotlin:kotlin-scripting-jvm-host:$kotlinVersion")
+    implementation("org.jetbrains.kotlin:kotlin-scripting-common:$kotlinVersion")
+    implementation("tools.jackson.dataformat:jackson-dataformat-yaml:3.2.1")
+    runtimeOnly("tools.jackson.module:jackson-module-kotlin:3.2.1")
 }
 
 tasks.test {
@@ -50,7 +63,7 @@ tasks.test {
 }
 
 kotlin {
-    jvmToolchain(17)
+    jvmToolchain(25)
 }
 
 tasks.processResources {

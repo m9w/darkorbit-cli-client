@@ -1,8 +1,8 @@
 package com.github.m9w.config.module
 
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.ObjectMapper
+import tools.jackson.dataformat.yaml.YAMLFactory
 import com.github.m9w.config.entity.ConfigNode.Companion.decode
 import com.github.m9w.config.entity.ConfigNode.Companion.encode
 import com.github.m9w.feature.annotations.Repeat
@@ -16,8 +16,7 @@ import kotlin.reflect.KType
 
 object PersistYamlConfig : HashMapConfig() {
     private val cfgFile = File(System.getProperty("config_file") ?: "config.yaml")
-    private val factory = YAMLFactory()
-    private val mapper = ObjectMapper(factory)
+    private val mapper = ObjectMapper(YAMLFactory())
     private val mutex = ReentrantLock()
     private var lastChange: Long = 0
     private var lastSave: Long = 0
@@ -40,16 +39,17 @@ object PersistYamlConfig : HashMapConfig() {
 
     fun load() {
         val temp = HashMap<String, Any?>()
-        val parser = factory.createParser(cfgFile)
+        val parser = mapper.createParser(cfgFile)
+
         fun read(path: String, tree: JsonNode, isFirst: Boolean = false) {
             if (tree.isObject) {
-                if (!isFirst) temp[path] = tree.fieldNames().asSequence().toSet()
-                tree.fields().asSequence().forEach { (key, tree) -> read("$path/${key.encode}", tree) }
+                if (!isFirst) temp[path] = tree.asObject().propertyNames().toSet()
+                tree.forEachEntry { key, child -> read("$path/${key.encode}", child) }
             } else if (tree.isArray) {
                 if (!isFirst) temp[path] = (0 until tree.size()).toSortedSet()
                 (0 until tree.size()).forEach { read("$path/$it", tree.get(it)) }
-            } else if (tree.isTextual) {
-                temp[path] = tree.textValue()
+            } else if (tree.isString) {
+                temp[path] = tree.stringValue()
             } else if (tree.isBoolean) {
                 temp[path] = tree.booleanValue()
             } else if (tree.isNumber) {
@@ -61,7 +61,7 @@ object PersistYamlConfig : HashMapConfig() {
 
         while (parser.nextToken() != null)
             if (parser.currentToken().isStructStart)
-                read((parser.typeId ?: continue).replace('=', '/'), mapper.readTree(parser), true)
+                read((parser.typeId ?: continue).toString().replace('=', '/'), parser.readValueAsTree(), true)
 
         map.clear()
         map.putAll(temp)

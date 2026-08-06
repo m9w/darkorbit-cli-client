@@ -56,7 +56,7 @@ object Loader {
         val classLoader = URLClassLoader(arrayOf())
         val compilationConfiguration = ScriptCompilationConfiguration { jvm {
             dependenciesFromClassloader(wholeClasspath = true)
-            jvmTarget("17")
+            jvmTarget("25")
         } }
         val evaluationConfiguration = ScriptEvaluationConfiguration { jvm { baseClassLoader(classLoader) } }
 

@@ -43,7 +43,7 @@ object PersistYamlConfig : HashMapConfig() {
 
         fun read(path: String, tree: JsonNode, isFirst: Boolean = false) {
             if (tree.isObject) {
-                if (!isFirst) temp[path] = tree.asObject().propertyNames().toSet()
+                if (!isFirst) temp[path] = tree.asObject().propertyNames().toMutableSet()
                 tree.forEachEntry { key, child -> read("$path/${key.encode}", child) }
             } else if (tree.isArray) {
                 if (!isFirst) temp[path] = (0 until tree.size()).toSortedSet()

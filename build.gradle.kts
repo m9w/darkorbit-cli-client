@@ -30,12 +30,18 @@ repositories {
     maven { url = uri("https://jitpack.io") }
 }
 
-
+val repo = "https://api.github.com/repos/m9w/darkorbit-protocol/releases/latest"
+val repoCacheVersion = "1.1.109"
 val protocolVersion: String = try {
-    val repo = "https://api.github.com/repos/m9w/darkorbit-protocol/releases/latest"
-    (JsonSlurper().parse(URI(repo).toURL()) as Map<String, String>)["tag_name"] ?: throw IllegalStateException("No tag_name exists")
+    var version = (JsonSlurper().parse(URI(repo).toURL()) as Map<String, String>)["tag_name"] ?: throw IllegalStateException("No tag_name exists")
+    File("build.gradle.kts").run {
+        readLines().joinToString("\r\n", postfix = "\r\n") { if (it.startsWith("val repoCacheVersion")) "val repoCacheVersion = \"$version\"" else it }
+            .let(::writeText)
+    }
+    version
 } catch (e: Exception) {
-    throw e
+    e.printStackTrace()
+    repoCacheVersion
 }
 
 dependencies {
@@ -55,6 +61,7 @@ dependencies {
     implementation("org.jetbrains.kotlin:kotlin-scripting-jvm-host:$kotlinVersion")
     implementation("org.jetbrains.kotlin:kotlin-scripting-common:$kotlinVersion")
     implementation("tools.jackson.dataformat:jackson-dataformat-yaml:3.2.1")
+    implementation("org.jetbrains.kotlin:kotlin-scripting-ide-services:$kotlinVersion")
     runtimeOnly("tools.jackson.module:jackson-module-kotlin:3.2.1")
 }
 

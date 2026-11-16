@@ -1,10 +1,13 @@
 package com.github.m9w.protocol
 
 import com.darkorbit.ProtocolPacket
+import com.google.gson.GsonBuilder
+import com.google.gson.TypeAdapter
+import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonWriter
 import java.lang.reflect.Method
 import java.lang.reflect.Proxy
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.collections.set
 import kotlin.reflect.KClass
 import kotlin.reflect.KMutableProperty
 import kotlin.reflect.cast
@@ -16,6 +19,7 @@ object Factory {
     private val classLoader = Factory::class.java.classLoader
     private val packetTypes: MutableMap<KClass<*>, Unit> = ConcurrentHashMap()
     private val mapping: MutableMap<Method, (MutableMap<String, Any?>, Array<Any?>?)->Any?> = ConcurrentHashMap()
+    private val gson = GsonBuilder().registerTypeHierarchyAdapter(Metadata::class.java, MetadataAdapter()).create()
 
     fun <T : ProtocolPacket> build(packetType: KClass<T>, data: Map<String, Any?> = HashMap()): T {
         if (!packetTypes.containsKey(packetType)) storeMethodMapping(packetType)
@@ -63,8 +67,27 @@ object Factory {
 
     fun getClass(proxy: Any) = if (proxy is Metadata) ProtocolParser.getClass(proxy.className) else null
 
+    val ProtocolPacket.asJson get() = gson.toJson(this)
+
     private interface Metadata : ProtocolPacket {
         fun map(): Map<String, Any>
         fun cls(): String
+    }
+
+    private class MetadataAdapter : TypeAdapter<Metadata>() {
+        override fun write(out: JsonWriter, data: Metadata) {
+            out.beginObject()
+            out.name("@type").value(data.cls())
+            data.map().forEach { (k, v: Any?) ->
+                out.name(k)
+                if (v == null) out.nullValue()
+                else gson.toJson(v, v.javaClass, out)
+            }
+            out.endObject()
+        }
+
+        override fun read(reader: JsonReader): Metadata {
+            throw UnsupportedOperationException()
+        }
     }
 }

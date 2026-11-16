@@ -17,6 +17,9 @@ build/
 out/
 !**/src/main/**/out/
 !**/src/test/**/out/
+cache/
+dump-*.jsonl
+dump-*.dump
 
 ### Kotlin ###
 .kotlin

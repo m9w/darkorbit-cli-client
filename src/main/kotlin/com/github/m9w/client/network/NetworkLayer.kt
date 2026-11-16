@@ -3,6 +3,7 @@ package com.github.m9w.client.network
 import com.darkorbit.ProtocolPacket
 import com.github.m9w.feature.timePrefix
 import com.github.m9w.metaplugins.proxy.ProxyModule
+import com.github.m9w.protocol.Factory.asJson
 import com.github.m9w.protocol.ProtocolParser
 import io.netty.buffer.ByteBuf
 import io.netty.buffer.ByteBufUtil
@@ -40,7 +41,7 @@ class NetworkLayer(
 
     @Synchronized
     fun send(packageObject: ProtocolPacket) {
-        if (debugSend) println("<<$packageObject")
+        if (debugSend) println("<<${packageObject.asJson}")
         val raw = ProtocolParser.serialize(packageObject)
         val buffer = if (!isFirst) pool.buffer(raw.size + 3)
         else { isFirst = false; pool.buffer(raw.size + 4).also { it.writeByte(0) } }
@@ -89,7 +90,7 @@ class NetworkLayer(
                 }
                 try {
                     val parsed = ProtocolParser.deserialize(buf) ?: throw RuntimeException("Parsed object is null")
-                    if (debugReceive) println(">>$parsed")
+                    if (debugReceive) println(">>${parsed.asJson}")
                     handle(parsed)
                 } catch (e: Throwable) {
                     if (debugReceive) {

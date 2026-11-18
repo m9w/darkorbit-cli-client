@@ -6,11 +6,12 @@ import com.github.m9w.util.attackRequest
 import com.github.m9w.metaplugins.EntitiesModule
 import com.github.m9w.metaplugins.MapModule
 import com.github.m9w.protocol.Factory
+import com.github.m9w.util.NpcDefinition
 import com.github.m9w.util.selectRequest
 
 open class ShipImpl(root: EntitiesModule, ship: ShipCreateCommand, protected val mapModule: MapModule) : EntityImpl(root, ship.userId.toLong(), ship.userName, ship.x, ship.y, !ship.cloaked) {
     val isNpc: Boolean = ship.npc
-    override val diplomacy: Type = ship.clanDiplomacy.type
+    override val diplomacy = ship.clanDiplomacy.type
     override val faction = Faction.entries[ship.factionId]
     override val clanTag: String = ship.clanTag
     override val clanId: Int = ship.clanId
@@ -21,10 +22,11 @@ open class ShipImpl(root: EntitiesModule, ship: ShipCreateCommand, protected val
     private var motherShipId: Long = ship.motherShipId.toLong()
     var laserAttackTarget: EntityImpl? = null; private set
     var formation: Int? = null; private set
+    val npcDefinition: NpcDefinition? get() = NpcDefinition[typeId]
 
     constructor(root: EntitiesModule, ship: ShipInitializationCommand, mapModule: MapModule)
             : this(root, Factory.build(ShipCreateCommand::class, Factory.getData(ship)).apply {
-        clanDiplomacy.type = Type.NONE
+        clanDiplomacy.type = ClanRelationModuleType.NONE
     }, mapModule)
 
     override fun canInvoke() = mapModule.frameRect.let { (start, end) ->

@@ -26,7 +26,7 @@ class MapModule {
     var inStation: Boolean = false; private set
     var nearJumpGate: Boolean = false; private set
     private val entitiesModule: EntitiesModule by context
-    val frameRect: Pair<Point, Point> get() = entitiesModule.hero.position.run { (x-1150 to y-571) to (x+1149 to y+570) }
+    val frameRect: Pair<Point, Point> get() = entitiesModule.heroOrNull?.position?.run { (x - 1150 to y - 571) to (x + 1149 to y + 570) } ?: ((0 to 0) to (0 to 0))
     val preferredZones: MutableMap<String, Set<String>> by config(mutableMapOf())
     private var areas: TreeMap<Long, Location> = TreeMap()
     private var hash = 0

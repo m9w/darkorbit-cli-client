@@ -1,10 +1,10 @@
 package com.github.m9w.game.entities
 
+import com.darkorbit.ClanRelationModuleType
 import com.darkorbit.Faction
 import com.darkorbit.LegacyModule
 import com.darkorbit.ProtocolPacket
 import com.darkorbit.ShipSelectionCommand
-import com.darkorbit.Type
 import com.darkorbit.VisualModifierCommand
 import com.github.m9w.metaplugins.EntitiesModule
 import com.github.m9w.game.HealthHolder
@@ -14,11 +14,11 @@ sealed class EntityImpl(protected val root: EntitiesModule, val id: Long, val na
     val health: HealthHolder = HealthHolder()
     open val designId: Int = -1
     open val faction: Faction = Faction.NONE
-    open val diplomacy: Type = Type.NONE
+    open val diplomacy = ClanRelationModuleType.NONE
     open val clanTag: String = ""
     open val clanId: Int = -1
     open val modifiers: MutableList<VisualModifierCommand> = ArrayList()
-    open val isSafe get() = faction == root.hero.faction || diplomacy == Type.ALLIED || diplomacy == Type.NON_AGGRESSION_PACT
+    open val isSafe get() = faction == root.hero.faction || diplomacy == ClanRelationModuleType.ALLIED || diplomacy == ClanRelationModuleType.NON_AGGRESSION_PACT
 
     open fun canInvoke(): Boolean = false
     open fun invoke(attack: Boolean = false): Boolean = false

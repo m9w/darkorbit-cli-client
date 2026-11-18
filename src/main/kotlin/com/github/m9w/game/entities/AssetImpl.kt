@@ -7,7 +7,7 @@ import com.github.m9w.metaplugins.EntitiesModule
 import com.github.m9w.util.questGiverActivate
 
 class AssetImpl(root: EntitiesModule, asset: AssetCreateCommand) : EntityImpl(root, asset.assetId.toLong(), asset.userName, asset.posX, asset.posY, !asset.invisible) {
-    override val diplomacy: Type = asset.clanRelation.type
+    override val diplomacy = asset.clanRelation.type
     override val faction = Faction.entries[asset.factionId]
     override val clanTag: String = asset.clanTag
     override val clanId: Int = asset.clanId

@@ -9,7 +9,7 @@ import com.github.m9w.util.setPetGear
 import java.util.EnumMap
 
 class HeroPet(root: EntitiesModule, activation: PetHeroActivationCommand, mapModule: MapModule) : PetImpl(root, Factory.build<PetActivationCommand> {
-    clanRelationship.type = Type.ALLIED
+    clanRelationship.type = ClanRelationModuleType.ALLIED
     petClanID = activation.clanId
     clanTag = activation.clanTag
     expansionStage = activation.expansionStage

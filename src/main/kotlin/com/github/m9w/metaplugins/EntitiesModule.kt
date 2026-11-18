@@ -139,7 +139,18 @@ class EntitiesModule(private val entities: MutableMap<Long, EntityImpl> = HashMa
     @OnPackage
     private fun onIdleMode(idleMode: PetIdleModeCommand) { get(idleMode.petId)?.update(idleMode) }
     @OnPackage
-    private fun onLegacyEvent(event: LegacyModule) { if (this::hero.isInitialized) hero.update(event) }
+    private fun onLegacyEvent(event: LegacyModule) { heroOrNull?.update(event) }
+    @OnPackage
+    private fun onLegacyLockEvent(packet: LegacyModule) {
+        if (packet.message.startsWith("0|n|USH|") || packet.message.startsWith("0|n|LSH|")) {
+            packet.message.split("|")
+                .takeIf { it.size >= 4 }
+                ?.get(3)
+                ?.toLong()
+                ?.let(::get)
+                ?.update(packet)
+        }
+    }
     @OnPackage
     private fun onCaptchaTriggerEvent(event: CaptchaTriggerCommand) {
         onPoiCreate(Factory.build<MapAddPOICommand> {

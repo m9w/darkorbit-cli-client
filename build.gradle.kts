@@ -1,6 +1,5 @@
 @file:Suppress("AvoidApplyPluginMethod", "UNCHECKED_CAST")
 
-import groovy.json.JsonSlurper
 import java.net.URI
 
 group = "com.github.m9w"
@@ -10,6 +9,7 @@ plugins {
     kotlin("plugin.serialization") version "2.4.10"
     id("org.gradle.application")
     id("io.ktor.plugin") version "3.2.1"
+    `maven-publish`
 }
 
 version = "1.0.0-Beta"
@@ -30,22 +30,21 @@ repositories {
     maven { url = uri("https://jitpack.io") }
 }
 
-val repo = "https://api.github.com/repos/m9w/darkorbit-protocol/releases/latest"
-val repoCacheVersion = "1.1.109"
-val protocolVersion: String = try {
-    var version = (JsonSlurper().parse(URI(repo).toURL()) as Map<String, String>)["tag_name"] ?: throw IllegalStateException("No tag_name exists")
-    File("build.gradle.kts").run {
-        readLines().joinToString("\r\n", postfix = "\r\n") { if (it.startsWith("val repoCacheVersion")) "val repoCacheVersion = \"$version\"" else it }
-            .let(::writeText)
+val repo = "m9w:darkorbit-protocol"
+val repoCacheVersion = "1.1.119" 
+val protocolVersion: String = URI("https://img.shields.io/github/v/release/${repo.replace(':', '/')}").runCatching {
+    toURL().readText().substringAfter("<title>").substringBefore("</title>").substring(10).also { v ->
+        File("build.gradle.kts").runCatching { readLines().joinToString("\r\n", postfix = "\r\n") { if (it.startsWith("val repoCacheVersion")) """val repoCacheVersion = "$v" """ else it }.let(::writeText) }
     }
-    version
-} catch (e: Exception) {
-    e.printStackTrace()
+}.getOrElse {
+    it.printStackTrace()
     repoCacheVersion
 }
 
 dependencies {
-    api("com.github.m9w:darkorbit-protocol:$protocolVersion")
+    api("com.github.$repo:$protocolVersion") {
+        isTransitive = true
+    }
 
     testImplementation(kotlin("test"))
     implementation("com.google.code.gson:gson:2.14.0")
@@ -60,13 +59,20 @@ dependencies {
     implementation("org.jetbrains.kotlin:kotlin-scripting-jvm:$kotlinVersion")
     implementation("org.jetbrains.kotlin:kotlin-scripting-jvm-host:$kotlinVersion")
     implementation("org.jetbrains.kotlin:kotlin-scripting-common:$kotlinVersion")
-    implementation("tools.jackson.dataformat:jackson-dataformat-yaml:3.2.1")
+    implementation("tools.jackson.dataformat:jackson-dataformat-yaml:3.2.2")
     implementation("org.jetbrains.kotlin:kotlin-scripting-ide-services:$kotlinVersion")
     runtimeOnly("tools.jackson.module:jackson-module-kotlin:3.2.1")
+
+    implementation("com.formdev:flatlaf:3.4")
+    implementation("com.formdev:flatlaf-extras:3.4")
 }
 
 tasks.test {
     useJUnitPlatform()
+}
+
+tasks.run {
+    jvmArgs("-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005")
 }
 
 kotlin {
@@ -96,5 +102,13 @@ tasks.jar {
 
     manifest {
         attributes["Main-Class"] = application.mainClass
+    }
+}
+
+publishing {
+    publications {
+        create<MavenPublication>("mavenKotlin") {
+            from(components["java"])
+        }
     }
 }

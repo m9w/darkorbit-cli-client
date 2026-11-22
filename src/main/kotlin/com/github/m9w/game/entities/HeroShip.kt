@@ -8,6 +8,7 @@ import com.github.m9w.metaplugins.MapModule
 import com.github.m9w.metaplugins.MoveModule
 import com.github.m9w.metaplugins.SlotBar
 import com.github.m9w.util.setPetActive
+import java.util.Collections
 
 class HeroShip(root: EntitiesModule, ship: ShipInitializationCommand, private val moveModule: MoveModule, mapModule: MapModule) : ShipImpl(root, ship, mapModule) {
     private val cargoOres = listOf(OreType.PROMETIUM, OreType.ENDURIUM, OreType.TERBIUM, OreType.PROMETID, OreType.DURANIUM, OreType.PROMERIUM, OreType.SEPROM, OreType.PALLADIUM, OreType.OSMIUM)
@@ -26,6 +27,8 @@ class HeroShip(root: EntitiesModule, ship: ShipInitializationCommand, private va
     var target: EntityImpl? = null; set(value) { field = value; lastTarget = value }
     var lastTarget: EntityImpl? = null; private set
     var pet: HeroPet? = null
+    private val mutableBootyKeys: MutableMap<String, Long> = HashMap()
+    val bootyKeys: Map<String, Long> = Collections.unmodifiableMap(mutableBootyKeys)
 
     init { update(ship) }
 
@@ -41,6 +44,7 @@ class HeroShip(root: EntitiesModule, ship: ShipInitializationCommand, private va
             is ShipDeselectionCommand -> { target = null }
             is LegacyModule -> {
                 packet.check("0|A|C|") { credits = it[0].toLong(); uridium = it[1].toLong() }
+                packet.check("0|A|") { it[1].toLongOrNull()?.apply { mutableBootyKeys[it[0]] = this } }
                 packet.check("0|LM|ST|EP|") { experiencePoints = it[1].toLong() }
                 packet.check("0|LM|ST|HON|") { honourPoints = it[1].toLong() }
                 packet.check("0|LM|ST|CRE|") { credits = it[1].toLong() }

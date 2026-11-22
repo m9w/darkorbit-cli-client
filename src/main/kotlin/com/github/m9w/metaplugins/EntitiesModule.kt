@@ -19,6 +19,7 @@ import com.github.m9w.protocol.Factory
 @Suppress("unused")
 class EntitiesModule(private val entities: MutableMap<Long, EntityImpl> = HashMap()) : Map<Long, EntityImpl> by entities {
     val gameEngine: GameEngine by context
+    val slots: SlotBar by context
     private val mapModule: MapModule by context
     private val moveModule: MoveModule by context
     private val pathTracer: PathTracer by context
@@ -142,14 +143,8 @@ class EntitiesModule(private val entities: MutableMap<Long, EntityImpl> = HashMa
     private fun onLegacyEvent(event: LegacyModule) { heroOrNull?.update(event) }
     @OnPackage
     private fun onLegacyLockEvent(packet: LegacyModule) {
-        if (packet.message.startsWith("0|n|USH|") || packet.message.startsWith("0|n|LSH|")) {
-            packet.message.split("|")
-                .takeIf { it.size >= 4 }
-                ?.get(3)
-                ?.toLong()
-                ?.let(::get)
-                ?.update(packet)
-        }
+        if (listOf("0|n|USH|", "0|n|LSH|", "0|n|d|").any(packet.message::startsWith))
+            packet.message.split("|").getOrNull(3)?.toLongOrNull()?.let(::get)?.update(packet)
     }
     @OnPackage
     private fun onCaptchaTriggerEvent(event: CaptchaTriggerCommand) {

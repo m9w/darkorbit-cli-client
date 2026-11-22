@@ -1,12 +1,12 @@
 package com.github.m9w.game.entities
 
 import com.darkorbit.*
-import com.github.m9w.util.abortAttackRequest
-import com.github.m9w.util.attackRequest
 import com.github.m9w.metaplugins.EntitiesModule
 import com.github.m9w.metaplugins.MapModule
 import com.github.m9w.protocol.Factory
 import com.github.m9w.util.NpcDefinition
+import com.github.m9w.util.abortAttackRequest
+import com.github.m9w.util.attackRequest
 import com.github.m9w.util.selectRequest
 
 open class ShipImpl(root: EntitiesModule, ship: ShipCreateCommand, protected val mapModule: MapModule) : EntityImpl(root, ship.userId.toLong(), ship.userName, ship.x, ship.y, !ship.cloaked) {
@@ -22,6 +22,7 @@ open class ShipImpl(root: EntitiesModule, ship: ShipCreateCommand, protected val
     private var motherShipId: Long = ship.motherShipId.toLong()
     var laserAttackTarget: EntityImpl? = null; private set
     var formation: Int? = null; private set
+    var drones: Set<Drone> = emptySet(); private set
     val npcDefinition: NpcDefinition? get() = NpcDefinition[typeId]
 
     constructor(root: EntitiesModule, ship: ShipInitializationCommand, mapModule: MapModule)
@@ -57,6 +58,16 @@ open class ShipImpl(root: EntitiesModule, ship: ShipCreateCommand, protected val
             is AttackAbortLaserCommand -> laserAttackTarget = null
             is DroneFormationChangeCommand -> formation = packet.selectedFormationId
         }
+        if (packet is LegacyModule) packet.check("0|n|d|$id|") {
+            if (it.isNotEmpty()) {
+                formation = it[0].toInt()
+                drones = it.subList(1, it.size).map(String::toInt).chunked(4, ::Drone).toSet()
+            }
+        }
+    }
+
+    data class Drone(val droneType: Int, val droneLevel: Int, val designId: Int, val decorateDesignId: Int) {
+        constructor(array: List<Int>) : this(array[0], array[1], array[2], array[3])
     }
 
     override fun toString() = super.toString() + (if(isNpc) "NPC\n" else "") +

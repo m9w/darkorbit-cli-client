@@ -6,6 +6,7 @@ import com.github.m9w.metaplugins.EntitiesModule
 import com.github.m9w.game.Point
 import com.github.m9w.metaplugins.MapModule
 import com.github.m9w.metaplugins.MoveModule
+import com.github.m9w.metaplugins.SlotBar
 import com.github.m9w.util.setPetActive
 
 class HeroShip(root: EntitiesModule, ship: ShipInitializationCommand, private val moveModule: MoveModule, mapModule: MapModule) : ShipImpl(root, ship, mapModule) {
@@ -60,6 +61,10 @@ class HeroShip(root: EntitiesModule, ship: ShipInitializationCommand, private va
 
     fun enablePet() = root.gameEngine.setPetActive(true)
 
+    private fun SlotBar.findInCategory(category: String, block: SlotBar.Slot.()-> Boolean): SlotBar.Slot? {
+        return this.allSlots.values.firstOrNull { it.category == category && it.block() }
+    }
+
     override fun toString() = super.toString() + "Credits $credits URI $uridium\n" +
             "Cargo $cargo/$cargoSpaceMax\n" +
             "Config $shipConfig\n" +
@@ -68,6 +73,8 @@ class HeroShip(root: EntitiesModule, ship: ShipInitializationCommand, private va
             ("In radiation zone\n".takeIf { mapModule.inRadiationZone } ?: "") +
             ("In station\n".takeIf { mapModule.inStation }  ?: "") +
             ("Near jump gate\n".takeIf { mapModule.nearJumpGate } ?: "") +
-
+            ("AMMO: ${root.slots.findInCategory("lasers") { selected }}\n") +
+            ("Rocket: ${root.slots.findInCategory("rockets") { selected }}\n") +
+            ("Formation: ${root.slots.findInCategory("drone_formations") { selected }}\n") +
             if (pet != null) " \nPET:\n$pet\n" else ""
 }

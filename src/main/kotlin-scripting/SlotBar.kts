@@ -127,10 +127,18 @@ class SlotBarImpl : SlotBar {
         fun update(timerCommand: MenuItemTimerCommand) {
             timer.update(timerCommand)
         }
+
+        override fun toString(): String {
+            return ("[".takeIf { selected } ?: "") + ("#".takeIf { blocked } ?: "") + menuItemId + ("]".takeIf { selected } ?: "") +
+                    (if (counterValue > 1) " ($counterValue)" else "") +
+                    (if (timer.timerState != TimerState.READY) " { $timer }" else "")
+        }
     }
 
     class TimerImpl(override val timerGroup: CooldownType) : SlotBar.Timer {
+        private var timerStarted: Long = 0
         override var time = 0L
+            get() = (field + timerStarted - System.currentTimeMillis()).coerceIn(0, maxTime)
         override var maxTime = 0L
         override var timerState = TimerState.READY
 
@@ -140,15 +148,25 @@ class SlotBarImpl : SlotBar {
         }
 
         fun update(timerCommand: MenuItemTimerCommand) {
+            timerStarted = System.currentTimeMillis()
             time = timerCommand.time
             maxTime = timerCommand.maxTime
             timerState = timerCommand.timerState.timerStateValue
         }
 
         fun update(timerCommand: MenuItemCooldownGroupTimerCommand) {
+            timerStarted = System.currentTimeMillis()
             time = timerCommand.time
             maxTime = timerCommand.maxTime
             timerState = timerCommand.timerState.timerStateValue
+        }
+
+        override fun toString(): String {
+            return when(timerState) {
+                TimerState.READY -> "R"
+                TimerState.COOLING_DOWN -> "W"
+                TimerState.ACTIVE -> "A"
+            } + " $time / $maxTime"
         }
     }
 }

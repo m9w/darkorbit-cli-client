@@ -43,7 +43,7 @@ sealed class EntityImpl(protected val root: EntitiesModule, val id: Long, val na
             position.run { "Position ${"%.2f".format(x/100.0)} x ${"%.2f".format(y/100.0)}\n" } +
             health +
             (if(!isVisible) "INVISIBLE\n" else "") +
-            (if(isOwned) "OWNED\n" else "NOT OWNED") +
+            (if (this !is HeroShip && this !is HeroPet) (if(isOwned) "OWNED\n" else "NOT OWNED\n") else "") +
             (if(modifiers.isNotEmpty()) modifiers.joinToString(", ") { it.modifier.name + if(it.count > 1) "${it.count}" else "" } + "\n" else "") +
             (if(designId != -1) "Design $designId\n" else "")
 

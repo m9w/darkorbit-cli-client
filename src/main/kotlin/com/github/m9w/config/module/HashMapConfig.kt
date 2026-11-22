@@ -21,4 +21,6 @@ open class HashMapConfig : ConfigModule {
         monitor?.configWrite(key, old, value)
         return old
     }
+
+    override fun <T> readRawProperty(key: String): T? = map[key] as T?
 }

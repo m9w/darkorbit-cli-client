@@ -8,4 +8,5 @@ interface ConfigModule : Classifier<ConfigModule> {
     val monitor: ConfigMonitor?
     fun <T> readProperty(key: String, type: KType): Result<T>
     fun <T> writeProperty(key: String, type: KType, value: T): T?
+    fun <T> readRawProperty(key: String): T?
 }

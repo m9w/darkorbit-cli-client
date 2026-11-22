@@ -1,4 +1,5 @@
 import com.darkorbit.POIType
+import com.github.m9w.config.config
 import com.github.m9w.context.context
 import com.github.m9w.game.Point
 import com.github.m9w.game.PositionImpl.Companion.distanceTo
@@ -18,9 +19,10 @@ class PathTracerModule : PathTracer {
     private var points: MutableSet<Location> = HashSet()
     private var areas: List<PoiImpl> = ArrayList()
     private var changed = true
-    private val closedList: MutableSet<Location?> = HashSet<Location?>()
+    private val closedList: MutableSet<Location?> = HashSet()
     private val openList: MutableSet<Location> = HashSet<Location>()
     private val fragmentedPath: MutableList<Location> = ArrayList<Location>()
+    private val moveInMapRange: Boolean by config(true)
 
     override fun onChange() {
         changed = true
@@ -62,7 +64,8 @@ class PathTracerModule : PathTracer {
             area = areaTo(result)
         }
         if (isOutOfMap(result)) {
-            result = Location(result.x.coerceIn(0, mapModule.map.width), result.y.coerceIn(0, mapModule.map.height))
+            if (moveInMapRange)
+                result = Location(result.x.coerceIn(0, mapModule.map.width), result.y.coerceIn(0, mapModule.map.height))
             if (canMove(result)) return result
         } else if (area == null) return result
 

@@ -134,6 +134,8 @@ class EntitiesModule(private val entities: MutableMap<Long, EntityImpl> = HashMa
     @OnPackage
     private fun onGearSelect(gearSelect: PetGearSelectCommand) { hero.pet?.update(gearSelect) }
     @OnPackage
+    private fun onGearSelect(locatorUpdate: PetGearLocatorUpdate) { hero.pet?.update(locatorUpdate) }
+    @OnPackage
     private fun onRepairComplete(repairComplete: PetRepairCompleteCommand) { hero.pet?.update(repairComplete) }
     @OnPackage
     private fun onBlockUI(blockUI: PetBlockUICommand) { hero.pet?.update(blockUI) }

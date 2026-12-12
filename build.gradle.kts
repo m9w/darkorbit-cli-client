@@ -31,7 +31,7 @@ repositories {
 }
 
 val repo = "m9w:darkorbit-protocol"
-val repoCacheVersion = "1.1.119" 
+val repoCacheVersion = "1.1.120" 
 val protocolVersion: String = URI("https://img.shields.io/github/v/release/${repo.replace(':', '/')}").runCatching {
     toURL().readText().substringAfter("<title>").substringBefore("</title>").substring(10).also { v ->
         File("build.gradle.kts").runCatching { readLines().joinToString("\r\n", postfix = "\r\n") { if (it.startsWith("val repoCacheVersion")) """val repoCacheVersion = "$v" """ else it }.let(::writeText) }

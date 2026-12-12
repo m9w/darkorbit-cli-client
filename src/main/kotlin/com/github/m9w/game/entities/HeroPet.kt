@@ -1,6 +1,7 @@
 package com.github.m9w.game.entities
 
 import com.darkorbit.*
+import com.github.m9w.game.Point
 import com.github.m9w.metaplugins.EntitiesModule
 import com.github.m9w.metaplugins.MapModule
 import com.github.m9w.protocol.Factory
@@ -27,6 +28,7 @@ class HeroPet(root: EntitiesModule, activation: PetHeroActivationCommand, mapMod
     var heatMax: Int = 0; private set
     var heatLevel: Int = 0; private set
     var locatorOptions: List<Int> = emptyList(); private set
+    var locatorPoint: Point? = null; private set
     var selectedGear: PetGearType = PetGearType.PASSIVE; private set
     val gears: MutableMap<PetGearType, PetGearAddCommand> = EnumMap(PetGearType::class.java)
 
@@ -49,7 +51,12 @@ class HeroPet(root: EntitiesModule, activation: PetHeroActivationCommand, mapMod
             is PetGearRemoveCommand -> update(packet)
             is PetStatusCommand -> update(packet)
             is PetLocatorGearInitializationCommand -> update(packet)
+            is PetGearLocatorUpdate -> update(packet)
         }
+    }
+
+    private fun update(packet: PetGearLocatorUpdate) {
+        locatorPoint = packet.x to packet.y
     }
 
     private fun update(packet: PetGearSelectCommand) {

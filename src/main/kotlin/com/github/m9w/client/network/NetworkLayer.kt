@@ -28,8 +28,8 @@ class NetworkLayer(
         ?: AsynchronousSocketChannel.open().setOption(StandardSocketOptions.TCP_NODELAY, true)
             .apply { connect(address).get(5, TimeUnit.SECONDS) }
 
-    private var isDisconnected = AtomicBoolean(false)
-    private val lengthBuf: ByteBuf = pool.buffer(3)
+    private val isDisconnected = AtomicBoolean(false)
+    private val lengthBuf: ByteBuf = pool.buffer(3, 3)
     private var isFirst = true
 
     init {
@@ -41,6 +41,7 @@ class NetworkLayer(
 
     @Synchronized
     fun send(packageObject: ProtocolPacket) {
+        if (isDisconnected.get()) return
         if (debugSend) println("<<${packageObject.asJson}")
         val raw = ProtocolParser.serialize(packageObject)
         val buffer = if (!isFirst) pool.buffer(raw.size + 3)
@@ -55,52 +56,65 @@ class NetworkLayer(
     }
 
     private fun onRead() {
+        if (isDisconnected.get()) return
         lengthBuf.clear()
-        client.read(lengthBuf.nioBuffer(0, 3), lengthBuf, object : CompletionHandler<Int, ByteBuf> {
-            override fun completed(bytesRead: Int, buf: ByteBuf) {
-                if (bytesRead == -1) { close("[ERROR] End of read stream"); return }
-                buf.writerIndex(buf.writerIndex() + bytesRead)
-                if (buf.readableBytes() < 3) {
-                    runCatching {
-                        client.read(buf.nioBuffer(buf.writerIndex(), 3 - buf.readableBytes()), buf, this)
-                    }.closeOnFail()
-                    return
+        runCatching {
+            client.read(lengthBuf.nioBuffer(0, 3), lengthBuf, object : CompletionHandler<Int, ByteBuf> {
+                override fun completed(bytesRead: Int, buf: ByteBuf) {
+                    if (isDisconnected.get()) return
+                    if (bytesRead == -1) {
+                        close("[ERROR] End of read stream")
+                        return
+                    }
+                    buf.writerIndex(buf.writerIndex() + bytesRead)
+                    if (buf.readableBytes() < 3) {
+                        runCatching {
+                            client.read(buf.nioBuffer(buf.writerIndex(), 3 - buf.readableBytes()), buf, this)
+                        }.closeOnFail()
+                        return
+                    }
+                    val size = buf.readUnsignedMedium()
+                    val buffer = pool.buffer(size, size)
+                    if (size == 0) {
+                        completePacket(buffer)
+                        return
+                    }
+                    runCatching { readPayload(buffer) }.closeOnFail { buffer.release() }
                 }
-                val buffer = pool.buffer(buf.readUnsignedMedium())
-                runCatching { readPayload(buffer) }.closeOnFail { buffer.release() }
-            }
 
-            override fun failed(e: Throwable, buf: ByteBuf) {
-                close("ERROR $e")
-            }
-        })
+                override fun failed(e: Throwable, buf: ByteBuf) {
+                    if (isDisconnected.get()) return
+                    close("ERROR $e")
+                }
+            })
+        }.closeOnFail()
     }
 
     private fun readPayload(payloadBuf: ByteBuf) {
+        if (isDisconnected.get()) {
+            payloadBuf.release()
+            return
+        }
         val dst = payloadBuf.nioBuffer(payloadBuf.writerIndex(), payloadBuf.writableBytes())
         client.read(dst, payloadBuf, object : CompletionHandler<Int, ByteBuf> {
             override fun completed(bytesRead: Int, buf: ByteBuf) {
-                if (bytesRead == -1) { close("[ERROR] End of read stream"); return }
+                if (isDisconnected.get()) {
+                    buf.release()
+                    return
+                }
+                if (bytesRead == -1) {
+                    buf.release()
+                    close("[ERROR] End of read stream")
+                    return
+                }
                 buf.writerIndex(buf.writerIndex() + bytesRead)
-                if (buf.readableBytes() < buf.capacity()) {
+                if (buf.writableBytes() > 0) {
                     runCatching {
                         client.read(buf.nioBuffer(buf.writerIndex(), buf.writableBytes()), buf, this)
                     }.closeOnFail { buf.release() }
                     return
                 }
-                try {
-                    val parsed = ProtocolParser.deserialize(buf) ?: throw RuntimeException("Parsed object is null")
-                    if (debugReceive) println(">>${parsed.asJson}")
-                    handle(parsed)
-                } catch (e: Throwable) {
-                    if (debugReceive) {
-                        buf.resetReaderIndex()
-                        println("!>Protocol parser cannot parse sequence (${buf.readableBytes()}) ${ByteBufUtil.hexDump(buf).uppercase()} by reason ${e.message}")
-                    }
-                } finally {
-                    buf.release()
-                }
-                runCatching { onRead() }.closeOnFail()
+                completePacket(buf)
             }
 
             override fun failed(e: Throwable, buf: ByteBuf) {
@@ -110,6 +124,24 @@ class NetworkLayer(
         })
     }
 
+    private fun completePacket(buf: ByteBuf) {
+        try {
+            val parsed = ProtocolParser.deserialize(buf) ?: throw RuntimeException("Parsed object is null")
+            if (debugReceive) println(">>${parsed.asJson}")
+            handle(parsed)
+        } catch (e: Throwable) {
+            if (debugReceive) {
+                buf.resetReaderIndex()
+                println("!>Protocol parser cannot parse sequence (${buf.readableBytes()}) ${ByteBufUtil.hexDump(buf).uppercase()} by reason ${e.message}")
+            }
+        } finally {
+            buf.release()
+        }
+        if (!isDisconnected.get()) {
+            runCatching { onRead() }.closeOnFail()
+        }
+    }
+
     fun isAlive(): Boolean = try { client.isOpen } catch (_: Exception) { false }
 
     override fun close() {
@@ -117,11 +149,10 @@ class NetworkLayer(
     }
 
     fun close(message: String) {
+        if (!isDisconnected.compareAndSet(false, true)) return
         runCatching { client.close() }
-        if (!isDisconnected.getAndSet(true)) {
-            lengthBuf.release()
-            onDisconnect(message)
-        }
+        lengthBuf.release()
+        onDisconnect(message)
     }
 
     private fun Result<*>.closeOnFail(block: () -> Unit = {}) = onFailure { block(); close("[ERROR] " + it.message) }

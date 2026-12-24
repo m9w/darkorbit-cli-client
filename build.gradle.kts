@@ -50,7 +50,7 @@ dependencies {
     implementation("com.google.code.gson:gson:2.14.0")
     implementation("org.jetbrains.kotlin:kotlin-reflect:$kotlinVersion")
     runtimeOnly("org.jetbrains.kotlinx:kotlinx-serialization-core:1.11.0")
-    implementation("io.netty:netty-buffer:4.2.20.Final")
+    implementation("io.netty:netty-buffer:4.2.22.Final")
     implementation("io.ktor:ktor-server-core-jvm:$ktorVersion")
     implementation("io.ktor:ktor-server-netty-jvm:$ktorVersion")
     implementation("io.ktor:ktor-serialization-gson:$ktorVersion")

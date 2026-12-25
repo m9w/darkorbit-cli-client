@@ -53,6 +53,7 @@ class LoginModule {
                     userID = authentication.userID
                     sessionID = authentication.sessionID
                     instanceId = authentication.instanceId
+                    version = "do-lz4-block-v3"
                     isMiniClient = true
                 }
             }
@@ -119,11 +120,11 @@ class LoginModule {
     }
 }
 /** @m9w/darkorbit-cli-client
- * mQrf1xxddjkh9UFEp9hzdN4WU1Zw2cf7yZGq20oUUkOZ+BQAMillxSYl/6kN8p5fSMYrQrDvGixU56PMZDsfOsLpOYDchghTGder
- * 7S9ihkI99Z9zsJg4xsB9GzKQgzmh9SWaL6Ea6sHXxSezrfG2qm5sGNlWWGXoqDIfw4kbm/I9yuCaOCb3YSwurhwdEwCjKuaAfG2o
- * XCYE7ymK6zE6/zBMt6zcfwVrd2qwguNrmqDDOcUBFujvbIfmT5QnBNfzVatGBWoFTPae7cIb+5wVdxvYbKoqY6fgEFGo/Z/CfeHZ
- * 9r5wRpS0ukU5vLbqaD7b6nlzdqaTWEPzutD+zTY6hzNXsz8eZrYwKu7yfvp510sQSK0/D817UJthE7s5F8Vm2183bSgdyfWlufua
- * GprG0TonT8ZtEcsT4oldeyZtoKwwdZXkD2tFYAUkGi0RhNQlpdxkXiEU6EUJFgysms1qWlhWiSIo4kTxy4bG61fJdNyyVN5hdZnJ
- * TrDY8Q9NGSCJrEcagOh9KWB/rmZb5IPmMqWOpg9691/lRk8DzCEay3v0hBPCP4wcl4TaMJhFTn5Yni74x7M9wnK945tBX+Yu7aNF
- * YD+Ye/uI5aYaluyhKE2SVFsi50Z1nqmYB+W/s607M5vYMn7nnoo6uI0LQX6fk6WAxJs6WIWxcU7Z8J11GZE=
+ * mllhVAtcYuheMG0qxfE4DEiktgyYkH8ASGQAMF6GtCj8QO7o//9h8P4Gtxl2dQOFqWbCShHFy3Vol037/CmxTS6SwepRBWUvmsuO
+ * SZYCB2XeAjDA0wcwox9xlBoiu8goJLPvyvFPpS7WuSsStOnvm25b1NUrKpU0aJJxzomNkUIsbTgePZhidBt8KHfdqgt01pPA2Vvi
+ * Leur5MqsnJZXtu5NoKTpVc3IAYgZXBJ6C0TvdamtsGWhu/p7iOLI+cDEBK39QrGWD93nCxv8DsLUUezjfh2ow7u3wuZ6zUFGoey0
+ * d8pdpnPfOKpil/a1Z6PIEv57a/L3wCfMNImQjto4abE3aH0FT5JC4wjzCwGE/SQy9DiBbSnp3GHc4POIt4KjB3ZB1UZZF04Eg9Wz
+ * qeUvOymbmEuqbbG4GdlRPJ4JtyhhkU4pUZqy4XGMFyhBsZm7eyvNBllRNNc1lMc/f2D28oHcPpSY69kDqa5tSHQRq1qIXcPvrcaH
+ * mZHwset6+TLNvqNnTRqB+MO1nqjqXYGRm7W9LGckGl+takQOXMdkW4co0y1myTES0ihszo9ucAV0yCPb75bFjDpdnpo/11hMA+vT
+ * bt3xIGowCpf1behpvP8O+9YtJkZ9AHQq8Z34kfi/GgA0Y4hDRflUppJ6fwAgjNXaD/eDHPBJ+AtIOk5UF5c=
  * */

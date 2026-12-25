@@ -1,8 +1,8 @@
 package com.github.m9w
 
+import com.github.m9w.client.network.NetworkLayer.Companion.forEachPacket
 import com.github.m9w.feature.timePrefix
 import com.github.m9w.protocol.Factory.asJson
-import com.github.m9w.protocol.ProtocolParser
 import io.netty.buffer.ByteBuf
 import io.netty.buffer.ByteBufUtil
 import io.netty.buffer.Unpooled
@@ -150,7 +150,9 @@ private val offset = System.currentTimeMillis()
 
 fun fromClient(filePath: Path, buf: ByteBuf) {
     try {
-        printPacket(filePath, "{\"OUT\": ${System.currentTimeMillis() - offset}, \"data\": ${ProtocolParser.deserialize(buf)!!.asJson}}\n")
+        buf.forEachPacket { packet ->
+            printPacket(filePath, "{\"OUT\": ${System.currentTimeMillis() - offset}, \"data\": ${packet.asJson}}\n")
+        }
     } catch (e: Exception) {
         e.printStackTrace()
     } finally {
@@ -160,10 +162,12 @@ fun fromClient(filePath: Path, buf: ByteBuf) {
 
 fun toClient(filePath: Path, buf: ByteBuf) {
     try {
-        printPacket(filePath, "{\"IN\": ${System.currentTimeMillis() - offset}, \"data\": ${ProtocolParser.deserialize(buf)!!.asJson}}\n")
+        buf.forEachPacket { packet ->
+            printPacket(filePath, "{\"IN\": ${System.currentTimeMillis() - offset}, \"data\": ${packet.asJson}}\n")
+        }
     } catch (e: Exception) {
         buf.resetReaderIndex()
-        printPacket(filePath, "{\"IN\": ${System.currentTimeMillis() - offset}, \"size\":  ${buf.readableBytes()}, \"data\": \"${ByteBufUtil.hexDump(buf).uppercase()}\", \"reason\": \"${e.message}\"}\n")
+        printPacket(filePath, "{\"IN\": ${System.currentTimeMillis() - offset}, \"size\": ${buf.readableBytes()}, \"data\": \"${ByteBufUtil.hexDump(buf).uppercase()}\", \"reason\": \"${e.message}\"}\n")
         //e.printStackTrace()
     } finally {
         buf.release()

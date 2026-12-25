@@ -9,6 +9,7 @@ import io.netty.buffer.ByteBuf
 import io.netty.buffer.ByteBufUtil
 import io.netty.buffer.PooledByteBufAllocator
 import io.netty.buffer.PooledByteBufAllocatorMetric
+import net.jpountz.lz4.LZ4Factory
 import java.io.Closeable
 import java.net.InetSocketAddress
 import java.net.StandardSocketOptions
@@ -17,6 +18,7 @@ import java.nio.channels.AsynchronousSocketChannel
 import java.nio.channels.CompletionHandler
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.zip.CRC32
 
 class NetworkLayer(
     address: InetSocketAddress,
@@ -126,9 +128,10 @@ class NetworkLayer(
 
     private fun completePacket(buf: ByteBuf) {
         try {
-            val parsed = ProtocolParser.deserialize(buf) ?: throw RuntimeException("Parsed object is null")
-            if (debugReceive) println(">>${parsed.asJson}")
-            handle(parsed)
+            buf.forEachPacket { parsed ->
+                if (debugReceive) println(">>${parsed.asJson}")
+                handle(parsed)
+            }
         } catch (e: Throwable) {
             if (debugReceive) {
                 buf.resetReaderIndex()
@@ -161,8 +164,61 @@ class NetworkLayer(
         var debugSend = false
         var debugReceive = false
         private val pool = PooledByteBufAllocator(true)
+        private val lz4 = LZ4Factory.fastestInstance().safeDecompressor()
+        private const val DOB3_MAGIC = 0x444F4233
         val metric: PooledByteBufAllocatorMetric = pool.metric()
         val directUsage: Long get() = metric.usedDirectMemory()
         val heapUsage: Long get() = metric.usedHeapMemory()
+
+        fun ByteBuf.forEachPacket(action: (ProtocolPacket) -> Unit) {
+            if (!isDob3(this)) {
+                val packet = ProtocolParser.deserialize(this) ?: throw RuntimeException("Parsed object is null")
+                action(packet)
+                return
+            }
+            val decompressed = decompressDob3(this)
+            try {
+                while (decompressed.isReadable) {
+                    val length = decompressed.readUnsignedMedium()
+                    if (length <= 0 || length > decompressed.readableBytes()) {
+                        throw IllegalArgumentException("Invalid DOB3 frame length: $length")
+                    }
+                    val packet = ProtocolParser.deserialize(decompressed.readSlice(length))
+                        ?: throw RuntimeException("Parsed object is null")
+                    action(packet)
+                }
+            } finally {
+                decompressed.release()
+            }
+        }
+
+        private fun isDob3(buffer: ByteBuf): Boolean {
+            if (buffer.readableBytes() < 14) return false
+            val i = buffer.readerIndex()
+            return buffer.getUnsignedShort(i) == 0xFFFF && buffer.getInt(i + 2) == DOB3_MAGIC
+        }
+
+        private fun decompressDob3(buffer: ByteBuf): ByteBuf {
+            if (buffer.readUnsignedShort() != 0xFFFF) throw IllegalArgumentException("Invalid DOB3 marker")
+            if (buffer.readInt() != DOB3_MAGIC) throw IllegalArgumentException("Invalid DOB3 magic")
+            val uncompressedSize = buffer.readInt()
+            val expectedCrc = buffer.readInt()
+            if (uncompressedSize <= 0) throw IllegalArgumentException("Invalid DOB3 size: $uncompressedSize")
+            val decompressed = pool.buffer(uncompressedSize, uncompressedSize)
+            try {
+                val src = buffer.nioBuffer()
+                val decoded = lz4.decompress(src, src.position(), src.remaining(), decompressed.nioBuffer(0, uncompressedSize), 0, uncompressedSize)
+                if (decoded != uncompressedSize) {
+                    throw IllegalArgumentException("DOB3 size mismatch: expected $uncompressedSize got $decoded")
+                }
+                decompressed.writerIndex(uncompressedSize)
+                val crc = CRC32().apply { update(decompressed.nioBuffer(0, uncompressedSize).duplicate()) }.value.toInt()
+                if (crc != expectedCrc) throw IllegalArgumentException("DOB3 CRC mismatch")
+                return decompressed
+            } catch (e: Throwable) {
+                decompressed.release()
+                throw e
+            }
+        }
     }
 }
